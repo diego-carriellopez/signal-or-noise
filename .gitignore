@@ -1,0 +1,9 @@
+# Market data caches are rebuilt from public exchange archives; never committed.
+data/
+reports/
+*.pdf
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/

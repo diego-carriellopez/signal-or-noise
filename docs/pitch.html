@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can this track record be known to work?</title>
+<style>
+.viz-root{
+  color-scheme:light;
+  --surface-1:#ffffff; --plane:#f9f9f9;
+  --text-primary:#191919; --text-secondary:#666666;
+  --grid:#e7e7e7;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894;
+  --good:#0aac23; --warning:#fbb315; --critical:#dc3c3d;
+}
+@media (prefers-color-scheme:dark){ :root:where(:not([data-theme="light"])) .viz-root{
+  color-scheme:dark;
+  --surface-1:#191919; --plane:#0b0b0b;
+  --text-primary:#efefef; --text-secondary:#9c9c9c;
+  --grid:#303030;
+  --series-1:#338ced; --series-2:#e76624; --series-3:#00a888;
+  --good:#12b934;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--text-primary);
+  font:14px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.viz-root{max-width:1120px;margin:0 auto;padding:28px 20px 64px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.02em}
+h2{font-size:17px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--text-secondary);font-size:13px;margin:0 0 22px}
+.card{background:var(--surface-1);border:1px solid var(--grid);border-radius:10px;
+  padding:18px 20px;margin-bottom:16px}
+.cardhead{margin-bottom:14px}
+.cardhead p{color:var(--text-secondary);font-size:12.5px;margin:4px 0 0;max-width:72ch}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th{text-align:right;color:var(--text-secondary);font-weight:500;padding:6px 8px;
+  border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:6px 8px;border-bottom:1px solid var(--grid);text-align:right}
+tbody tr:last-child td{border-bottom:none}
+tbody tr.sel{background:color-mix(in srgb,var(--series-1) 9%,transparent)}
+tbody tr{cursor:pointer}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.tick{fill:var(--text-secondary);font-size:11px}
+.lab{fill:var(--text-primary);font-size:11.5px}
+.axis{stroke:var(--grid);stroke-width:1}
+.note{color:var(--text-secondary);font-size:12px;margin:12px 0 0;max-width:78ch}
+.pill{font-size:11px;padding:2px 8px;border-radius:999px;font-weight:500;white-space:nowrap}
+.p-good{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
+.p-crit{background:color-mix(in srgb,var(--critical) 14%,transparent);color:var(--critical)}
+.p-warn{background:color-mix(in srgb,var(--warning) 22%,transparent);color:var(--text-primary)}
+.grid2{display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:start}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+.fld{margin-bottom:13px}
+.fld label{display:block;font-size:11.5px;color:var(--text-secondary);
+  text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.fld input,.fld select{width:100%;padding:7px 9px;border-radius:7px;
+  border:1px solid var(--grid);background:var(--plane);color:var(--text-primary);
+  font:inherit;font-variant-numeric:tabular-nums}
+.fld .hint{font-size:11.5px;color:var(--text-secondary);margin-top:3px}
+.verdict{border-radius:10px;padding:16px 18px;margin-bottom:14px;
+  border:1px solid var(--grid);border-left-width:3px}
+.v-good{border-left-color:var(--good)}
+.v-bad{border-left-color:var(--warning)}
+.v-crit{border-left-color:var(--critical)}
+.verdict .vv{font-size:23px;font-weight:600;letter-spacing:-.02em}
+.verdict ul{margin:10px 0 0;padding-left:18px;font-size:12.5px;
+  color:var(--text-secondary)}
+.verdict li{margin:3px 0}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:10px}
+.num{border:1px solid var(--grid);border-radius:9px;padding:11px 13px}
+.num .v{font-size:21px;font-weight:600;letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums}
+.num .l{color:var(--text-secondary);font-size:11px;margin-top:4px;
+  text-transform:uppercase;letter-spacing:.04em}
+.badge{position:fixed;left:12px;bottom:12px;font-size:11px;padding:5px 10px;
+  opacity:.82;
+  border-radius:999px;border:1px solid var(--grid);background:var(--surface-1);
+  z-index:20;font-variant-numeric:tabular-nums}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;
+  background:var(--plane);padding:1px 4px;border-radius:4px}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--text-secondary);font-size:12px}
+</style></head>
+<body><div class="viz-root">
+<h1>Can a track record be <i>known</i> to work?</h1>
+<p class="sub">What we built, why it should be believed, and what we are asking for &middot; five minutes</p>
+<!-- built by scripts/build_pitch.py -->
+<div class="card">
+  <div class="cardhead"><h2>The problem, in one sentence</h2>
+  <p style="font-size:15px">A track record arrives. Every tool you have answers
+  <i>&ldquo;is this good?&rdquo;</i> &mdash; a question that frequently has no answer.
+  Almost nobody asks the one that always does: <b>could this record have
+  distinguished the claimed edge from luck at all?</b></p></div>
+  <p>That second question is arithmetic on sample size. It does not require
+  agreeing about markets, it cannot be rebutted by describing a process, and it is
+  computable in microseconds from three numbers a manager can put in an email:
+  how long the record is, how big the claim is, and how many variants were tried.</p>
+  <p class="note">We did not start here. We started by trying to answer the first
+  question &mdash; 32 tests, 0 survivors, two conclusion-breaking errors of our own
+  found only under adversarial review. The negative is the asset:
+  <b>we now know what it costs to find out, and nobody prices that before they
+  start.</b></p>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <div class="cardhead"><h2>What it returns</h2></div>
+    <table><tbody>
+      <tr><td><b>PASS</b></td><td style="text-align:left">The claim is
+        <i>answerable and answered</i> on its own numbers.</td></tr>
+      <tr><td><b>INSUFFICIENT</b></td><td style="text-align:left">Not refuted &mdash;
+        <i>unaddressed</i>, which is worse. The record cannot speak to the claim
+        either way, and more conviction will not change that.</td></tr>
+      <tr><td><b>IMPLAUSIBLE</b></td><td style="text-align:left">The claim is not
+        merely unproven; it is inconsistent with what the asset class has ever
+        paid.</td></tr>
+    </tbody></table>
+    <p class="note">The verdict that earns its keep is the middle one. A manager
+    whose record is too short is not lying &mdash; and telling them so in terms they
+    can check is a different conversation from telling them no.</p>
+  </div>
+  <div class="card">
+    <div class="cardhead"><h2>Why believe it</h2></div>
+    <table><tbody>
+      <tr><td><b>It is calibrated</b></td><td style="text-align:left">Scored against
+        the published factor returns of the two momentum literatures &mdash;
+        <b>99.8 years</b> of US equities and <b>41.4 years</b> of global futures. It
+        returns what the field already agrees on, in both directions.</td></tr>
+      <tr><td><b>It caught us</b></td><td style="text-align:left">Five times, including
+        a business we were about to pitch and the validation of the tool itself.</td></tr>
+      <tr><td><b>It checks itself</b></td><td style="text-align:left">The page
+        recomputes <b>278</b> reference values on load and shows the result in the
+        corner. If the browser and Python disagree, the badge goes red in front of
+        whoever is holding the laptop.</td></tr>
+      <tr><td><b>It states its limits</b></td><td style="text-align:left">It does not
+        see leverage, liquidity, counterparty risk, fraud, or a regime that has
+        ended. PASS does not mean the money is safe.</td></tr>
+    </tbody></table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2>The calibration, concretely</h2>
+  <p>Split at each paper's publication date &mdash; fixed before anyone looked at the
+  series. Computed here, in your browser, by the same code the POC checks against
+  Python.</p></div>
+  <table><thead><tr><th>Track record</th><th>Claim</th><th>Floor</th>
+    <th>Needs</th><th>Has</th><th>Verdict</th><th>The field says</th></tr></thead>
+    <tbody id="pitchcal"></tbody></table>
+  <p class="note">The first four are not ours and we cannot move them. Jegadeesh
+  &amp; Titman's momentum and Moskowitz&ndash;Ooi&ndash;Pedersen's time-series
+  momentum were real on the samples their papers were written on, and thirty years
+  of replication say so. Both are a known puzzle <i>after</i> publication: still
+  positive, no longer confirmable. The tool returns exactly that, four times out of
+  four, before any transaction cost.</p>
+  <p class="note"><b>The fifth row is ours, and it fails.</b> Our own
+  re-implementation scores +0.494 raw against Ken French's +0.533 over the same era
+  &mdash; 0.04 of Sharpe apart, which is how we know the code measures the thing.
+  De-smoothed for the autocorrelation that industry baskets carry, and charged for
+  all three specifications we tried, it lands <b>0.015 short of its own floor</b>.
+  We could have charged for one specification and passed. The number you are
+  reading is the one that does not.</p>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2>What it cost us to find out</h2>
+  <p>Not a list of features. The five things the method returned when it was
+  pointed at its own authors first.</p></div>
+  <table><thead><tr><th>What we believed</th><th>What came back</th></tr></thead>
+  <tbody>
+    <tr><td style="text-align:left">A market-making edge worth a business</td>
+      <td style="text-align:left">Implied annual Sharpe <b>184&ndash;322</b> against
+      roughly 50 for Virtu at its peak; dollar-weighting reversed the sign outright,
+      0 of 22 days positive. <b>Retracted before anyone was told otherwise.</b></td></tr>
+    <tr><td style="text-align:left">Our Sharpe ratios were right</td>
+      <td style="text-align:left">A flat 4.3% cash rate subtracted across a window
+      that realised <b>1.675%</b>. Every excess-return Sharpe read about half its
+      true size.</td></tr>
+    <tr><td style="text-align:left">A published slide reading <b>+133%</b></td>
+      <td style="text-align:left">It was a loss. Capital moved from a fired agent to
+      the survivors had been counted twice. A deposit is not a gain.</td></tr>
+    <tr><td style="text-align:left">Our drawdown limit worked</td>
+      <td style="text-align:left">A deposit re-pegged the high-water mark and handed
+      a losing agent a fresh 35% of runway. Two stayed employed
+      <b>two and a half extra years</b>.</td></tr>
+    <tr><td style="text-align:left">Our validation of the signals passed</td>
+      <td style="text-align:left">It had been graded on the raw Sharpe, not the
+      de-smoothed one &mdash; a weaker standard than we apply to a stranger. Re-run
+      properly it is <b>marginal, not a pass</b>. It is the fifth row above.</td></tr>
+  </tbody></table>
+  <p class="note">Two were this arithmetic returning a verdict; three were the test
+  suite around it. Neither is a claim that it catches everything &mdash; FINDINGS
+  &sect;15 records two conclusion-breaking errors that survived until someone
+  adversarial looked, and that is in the record too.</p>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2>What we are asking for</h2></div>
+  <p style="font-size:15px">Ten conversations, and in each one: <b>bring a real
+  track record you are currently looking at</b> and let us run it in front of you.
+  Not a hypothetical.</p>
+  <p>What we are watching for, strongest first: you hand over a real record; you ask
+  for a number this does not yet produce (that is a roadmap item and it is free);
+  you ask what it would cost; you argue with the verdict using the <i>inputs</i>
+  rather than the method.</p>
+  <p class="note"><b>And the condition under which we stop.</b> If ten conversations
+  produce fewer than three real track records handed over, that is not a marketing
+  problem &mdash; it is the finding that allocators do not want this, or do not want
+  it from us, and the next thing we build would be wasted. Written down before the
+  conversations, the same way every other phase in this project was.</p>
+  <p class="note">Not on offer, deliberately: we do not trade, do not place orders,
+  hold no API keys, and do not manage anyone's money. The credibility of this rests
+  entirely on having no position in the answer.</p>
+</div>
+
+<div class="badge" id="badge">checking&hellip;</div>
+<script>
+const CAL = [{"name": "UMD, 1927-1992", "tag": "known answer", "years": 66.0, "sharpe": 0.537, "trials": 1, "ppy": 12.0, "autocorr": 0.085, "skew": -3.89, "kurtosis": 40.7, "mde": 0.3450692171393728, "mde1": 0.30625730319058375, "bench": 0.0, "dsr": 0.9988098148537747, "haircut": -7.438494264988549e-14, "adj": 0.4966963000892594, "infl": 1.081143547684043, "need": 31.897886262181267, "corrected": 0.4966963000892225, "verdict": "ESTABLISHED", "reasons": ["lag-1 autocorrelation of 0.09 inflates the reported Sharpe by 8%; 0.54 is really 0.50"], "field": "real &mdash; Jegadeesh &amp; Titman 1993"}, {"name": "UMD, 1993-2026", "tag": "known answer", "years": 33.8, "sharpe": 0.284, "trials": 1, "ppy": 12.0, "autocorr": 0.028, "skew": -1.41, "kurtosis": 12.4, "mde": 0.48248245036376086, "mde1": 0.42821488195948987, "bench": 0.0, "dsr": 0.9346606741901526, "haircut": 0.0, "adj": 0.27680341234821065, "infl": 1.0259989123354312, "need": 102.52220713598712, "corrected": 0.27680341234821065, "verdict": "NOT ESTABLISHED", "reasons": ["below its own detection floor of 0.48 at 80% power -- this record could not have distinguished the claim from luck", "needs 102.5 years at the claimed size; has 33.8", "deflated Sharpe 0.935, below 0.95"], "field": "the post-publication puzzle"}, {"name": "AQR TSMOM, 1985-2011", "tag": "known answer", "years": 27.0, "sharpe": 1.343, "trials": 1, "ppy": 12.0, "autocorr": 0.03, "skew": -0.13, "kurtosis": 3.2, "mde": 0.5399993028667356, "mde1": 0.4792624841814435, "bench": 0.0, "dsr": 0.9999999999140319, "haircut": -1.3609866189590036e-07, "adj": 1.3065702616161883, "infl": 1.0278820988312194, "need": 4.681050530051374, "corrected": 1.3065700837937482, "verdict": "ESTABLISHED", "reasons": ["clears the 0.00 selection benchmark and the 0.54 detection floor, with deflated Sharpe 1.000"], "field": "real &mdash; Moskowitz, Ooi &amp; Pedersen 2012"}, {"name": "AQR TSMOM, 2012-2026", "tag": "known answer", "years": 14.4, "sharpe": 0.384, "trials": 1, "ppy": 12.0, "autocorr": -0.02, "skew": 0.27, "kurtosis": 3.8, "mde": 0.7404280799854247, "mde1": 0.6571478872058573, "bench": 0.0, "dsr": 0.9326811660699729, "haircut": -2.220446049250313e-16, "adj": 0.3911067967393687, "infl": 0.9818290124369672, "need": 51.39509767642545, "corrected": 0.39110679673936866, "verdict": "NOT ESTABLISHED", "reasons": ["below its own detection floor of 0.74 at 80% power -- this record could not have distinguished the claim from luck", "needs 51.4 years at the claimed size; has 14.4", "deflated Sharpe 0.933, below 0.95"], "field": "the post-publication puzzle"}, {"name": "our own xsmom, 1926-1992", "tag": "known answer", "years": 66.5, "sharpe": 0.494, "trials": 3, "ppy": 12.0, "autocorr": 0.143, "skew": -3.55, "kurtosis": 40.1, "mde": 0.44834548005668345, "mde1": 0.40967993462658714, "bench": 0.10457759709592925, "dsr": 0.982938409219979, "haircut": 0.08548946722682249, "adj": 0.3960332735171647, "infl": 1.140732946951159, "need": 71.27435953089737, "corrected": 0.4330549067775377, "verdict": "NOT ESTABLISHED", "reasons": ["lag-1 autocorrelation of 0.14 inflates the reported Sharpe by 14%; 0.49 is really 0.43", "below its own detection floor of 0.45 at 80% power -- this record could not have distinguished the claim from luck", "needs 71.3 years at the claimed size; has 66.5"], "field": "<b>ours</b> &mdash; should match UMD"}];
+</script>
+<script>
+/* No arithmetic is reimplemented here. Every row is a value computed by
+   signal_or_noise/verify.py at build time and re-derived from the source series by
+   tests/test_decay.py, so this page cannot disagree with the tool it is
+   describing -- which a second implementation eventually would. For the live
+   version, where the browser recomputes everything and checks itself against
+   Python, the POC is one click away. */
+const $=s=>document.querySelector(s);
+const tb=$('#pitchcal');
+CAL.forEach(v=>{
+  const tr=document.createElement('tr');
+  const lbl=v.verdict==='ESTABLISHED'?'PASS':
+            v.verdict==='IMPLAUSIBLE'?'IMPLAUSIBLE':'INSUFFICIENT';
+  const pill=v.verdict==='ESTABLISHED'?'p-good':
+             v.verdict==='IMPLAUSIBLE'?'p-crit':'p-warn';
+  const need=(v.need===null||!isFinite(v.need))?'&mdash;':v.need.toFixed(0)+' yr';
+  tr.innerHTML='<td style="text-align:left">'+v.name+'</td><td>'+v.sharpe.toFixed(2)+
+    '</td><td>'+v.mde.toFixed(2)+'</td><td>'+need+'</td><td>'+v.years.toFixed(1)+
+    ' yr</td><td><span class="pill '+pill+'">'+lbl+'</span></td>'+
+    '<td style="text-align:left;color:var(--text-secondary)">'+v.field+'</td>';
+  tb.appendChild(tr);
+});
+const b=$('#badge');
+b.style.color='var(--text-secondary)';
+b.textContent='\u2713 '+CAL.length+' calibration cases, computed by '+
+  'signal_or_noise/verify.py and re-derived from source data by tests/test_decay.py';
+</script>
+</div></body></html>

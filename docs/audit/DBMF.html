@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can this track record be known to work?</title>
+<style>
+.viz-root{
+  color-scheme:light;
+  --surface-1:#ffffff; --plane:#f9f9f9;
+  --text-primary:#191919; --text-secondary:#666666;
+  --grid:#e7e7e7;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894;
+  --good:#0aac23; --warning:#fbb315; --critical:#dc3c3d;
+}
+@media (prefers-color-scheme:dark){ :root:where(:not([data-theme="light"])) .viz-root{
+  color-scheme:dark;
+  --surface-1:#191919; --plane:#0b0b0b;
+  --text-primary:#efefef; --text-secondary:#9c9c9c;
+  --grid:#303030;
+  --series-1:#338ced; --series-2:#e76624; --series-3:#00a888;
+  --good:#12b934;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--text-primary);
+  font:14px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.viz-root{max-width:1120px;margin:0 auto;padding:28px 20px 64px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.02em}
+h2{font-size:17px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--text-secondary);font-size:13px;margin:0 0 22px}
+.card{background:var(--surface-1);border:1px solid var(--grid);border-radius:10px;
+  padding:18px 20px;margin-bottom:16px}
+.cardhead{margin-bottom:14px}
+.cardhead p{color:var(--text-secondary);font-size:12.5px;margin:4px 0 0;max-width:72ch}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th{text-align:right;color:var(--text-secondary);font-weight:500;padding:6px 8px;
+  border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:6px 8px;border-bottom:1px solid var(--grid);text-align:right}
+tbody tr:last-child td{border-bottom:none}
+tbody tr.sel{background:color-mix(in srgb,var(--series-1) 9%,transparent)}
+tbody tr{cursor:pointer}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.tick{fill:var(--text-secondary);font-size:11px}
+.lab{fill:var(--text-primary);font-size:11.5px}
+.axis{stroke:var(--grid);stroke-width:1}
+.note{color:var(--text-secondary);font-size:12px;margin:12px 0 0;max-width:78ch}
+.pill{font-size:11px;padding:2px 8px;border-radius:999px;font-weight:500;white-space:nowrap}
+.p-good{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
+.p-crit{background:color-mix(in srgb,var(--critical) 14%,transparent);color:var(--critical)}
+.p-warn{background:color-mix(in srgb,var(--warning) 22%,transparent);color:var(--text-primary)}
+.grid2{display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:start}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+.fld{margin-bottom:13px}
+.fld label{display:block;font-size:11.5px;color:var(--text-secondary);
+  text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.fld input,.fld select{width:100%;padding:7px 9px;border-radius:7px;
+  border:1px solid var(--grid);background:var(--plane);color:var(--text-primary);
+  font:inherit;font-variant-numeric:tabular-nums}
+.fld .hint{font-size:11.5px;color:var(--text-secondary);margin-top:3px}
+.verdict{border-radius:10px;padding:16px 18px;margin-bottom:14px;
+  border:1px solid var(--grid);border-left-width:3px}
+.v-good{border-left-color:var(--good)}
+.v-bad{border-left-color:var(--warning)}
+.v-crit{border-left-color:var(--critical)}
+.verdict .vv{font-size:23px;font-weight:600;letter-spacing:-.02em}
+.verdict ul{margin:10px 0 0;padding-left:18px;font-size:12.5px;
+  color:var(--text-secondary)}
+.verdict li{margin:3px 0}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:10px}
+.num{border:1px solid var(--grid);border-radius:9px;padding:11px 13px}
+.num .v{font-size:21px;font-weight:600;letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums}
+.num .l{color:var(--text-secondary);font-size:11px;margin-top:4px;
+  text-transform:uppercase;letter-spacing:.04em}
+.badge{position:fixed;left:12px;bottom:12px;font-size:11px;padding:5px 10px;
+  opacity:.82;
+  border-radius:999px;border:1px solid var(--grid);background:var(--surface-1);
+  z-index:20;font-variant-numeric:tabular-nums}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;
+  background:var(--plane);padding:1px 4px;border-radius:4px}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--text-secondary);font-size:12px}
+</style></head>
+<body><div class="viz-root">
+<h1>Can this track record be <i>known</i> to work?</h1>
+<p class="sub">A proof of concept &middot; arithmetic on sample size, not an opinion about the strategy</p>
+
+<div class="viz-root"><main>
+
+<h1>Audit of a track record</h1>
+<p class="lede">DBMF — iMGP DBi Managed Futures Strategy ETF &middot; 2019-06 to 2026-12 &middot;
+91 monthly observations &middot; prepared 20 December 2026</p>
+
+<section class="card" style="border-left:4px solid var(--warning)">
+  <h2>Verdict</h2>
+  <p style="font-size:30px;line-height:1.1;margin:.2em 0;color:var(--warning)">
+    <b>NOT ESTABLISHED</b></p>
+  <p>On 7.6 years of monthly returns, at a stated trial count of
+  1, this record
+  <b>does not clear</b>
+  the smallest effect its own length could detect. It is <b>5.9 years short</b>: confirming a Sharpe of +0.764 at this trial count needs <b>13.5 years</b> and the record has <b>7.6</b>.</p>
+  <ul><li>lag-1 autocorrelation of 0.11 inflates the reported Sharpe by 11%; 0.85 is really 0.76</li><li>below its own detection floor of 1.02 at 80% power -- this record could not have distinguished the claim from luck</li><li>needs 13.5 years at the claimed size; has 7.6</li></ul>
+</section>
+
+<section class="card">
+  <h2>What was audited</h2>
+  <table>
+    <tr><td>Source of the returns</td><td class="num">Tiingo adjusted daily close, DBMF</td></tr>
+    <tr><td>Trial count as stated</td><td class="num">1</td></tr>
+    <tr><td>Annualised return</td><td class="num">+9.1%</td></tr>
+    <tr><td>Annualised volatility</td><td class="num">11.0%</td></tr>
+    <tr><td>Worst month</td><td class="num">-8.8%</td></tr>
+    <tr><td>Maximum drawdown</td><td class="num">-17.3%</td></tr>
+    <tr><td>Months positive</td><td class="num">60%</td></tr>
+  </table>
+  <p class="note">The trial count is the one input we cannot verify. It is
+  whatever the manager states, and every number below scales with it: this
+  report is only as honest as that figure. Where it was not stated, we assume
+  one, which is the most generous reading available.</p>
+</section>
+
+<section class="card">
+  <h2>The arithmetic, in the order it is applied</h2>
+  <table><thead><tr><th>step</th><th class="num">value</th><th>why</th></tr></thead>
+  <tbody><tr><td>Sharpe as the return series implies it</td><td class='num'><b>+0.846</b></td><td class='note'>Recomputed from the monthly returns, not taken from the factsheet.</td></tr><tr><td>after de-smoothing (Lo 2002)</td><td class='num'><b>+0.764</b></td><td class='note'>Lag-1 autocorrelation of +0.110 inflates an annualised Sharpe by 10.7%. Every test below uses the corrected figure.</td></tr><tr><td>the detection floor it must clear</td><td class='num'><b>1.023</b></td><td class='note'>The smallest true Sharpe that 7.6 years of monthly data and 1 stated trial(s) could distinguish from zero at 80% power, 5% two-sided.</td></tr><tr><td>the selection benchmark</td><td class='num'><b>0.000</b></td><td class='note'>What the best of 1 pure-noise strategies would have scored over the same span. A claim below this line is indistinguishable from having searched.</td></tr><tr><td>deflated Sharpe probability</td><td class='num'><b>0.981</b></td><td class='note'>Bailey &amp; L&oacute;pez de Prado (2014), adjusted for this record's own skew (+0.04) and kurtosis (4.1). Above 0.95 is the usual bar.</td></tr><tr><td>Sharpe after a Bonferroni haircut</td><td class='num'><b>+0.764</b></td><td class='note'>Harvey &amp; Liu (2015): what survives once the trial count is charged for.</td></tr></tbody></table>
+  <p class='note'><b>Two of those rows are zero by construction.</b> At a stated trial count of one there is no search to charge for, so the selection benchmark and the Bonferroni haircut both vanish. They are shown anyway because this is the most generous reading available: the record is being judged as if it were the only strategy ever considered, and the verdict below is what it gets on that basis. Any honest trial count above one makes it worse, never better.</p>
+</section>
+
+<section class='card'><h2>How much search it can absorb</h2><p>None. This record is below its floor at a trial count of <b>one</b>, which is the most generous count there is, so there is no search to charge for and nothing for a higher count to take away.</p></section>
+
+
+<section class="card" style="border-left:4px solid var(--warning)">
+  <h2>Against its benchmark</h2>
+  <p>The verdict above asks whether this record's Sharpe can be distinguished
+  from <em>zero</em>. For anything carrying market exposure that is the wrong
+  question, and an easy bar: over 91 shared months this
+  record has a beta of <b>-0.10</b> to SPY, whose
+  own Sharpe over the same span was <b>+0.955</b>
+  against the record's +0.846.</p>
+  <table>
+    <tr><td>Sharpe of the excess over SPY</td>
+        <td class="num"><b>-0.302</b></td></tr>
+    <tr><td>Detection floor for that excess</td>
+        <td class="num">1.023</td></tr>
+    <tr><td>Years needed to confirm it</td>
+        <td class="num">never -- the excess is negative, so no length of track record would confirm it</td></tr>
+    <tr><td>Verdict on the excess</td>
+        <td class="num" style="color:var(--warning)"><b>NOT ESTABLISHED</b></td></tr>
+  </table>
+  <p>Both legs agree. A fund can be a perfectly good holding and still have no
+  measurable edge over the index it tracks; this line says which of the two
+  claims the returns support.</p>
+</section>
+
+<section class="card">
+  <h2>What this report does not say</h2>
+  <p>A verdict of <b>NOT ESTABLISHED</b> is a statement about the
+  <em>evidence</em>, not about the strategy. It means the record is too short,
+  or the search behind it too wide, for its result to be separated from luck at
+  a conventional standard. The strategy may well work. This report cannot tell
+  you that it does, and neither can anyone reading the same returns.</p>
+  <p>Specifically, this report makes no claim about: the manager's skill or
+  honesty; whether the returns are reproducible in future; execution cost,
+  capacity or slippage, none of which appear in a monthly return series;
+  operational, counterparty or custody risk; or whether the investment is
+  suitable for you. It is a measurement, not advice, and it is not a
+  recommendation to invest or to refrain from investing.</p>
+  <p class="note">Method: Bailey &amp; L&oacute;pez de Prado (2014) deflated
+  Sharpe; Lo (2002) autocorrelation correction; Harvey &amp; Liu (2015)
+  Bonferroni haircut; power calculation at 80%, &alpha;=5% two-sided. The code
+  that produced every figure on this page is
+  <code>signal_or_noise/verify.py</code>, and it is the same code that returned
+  NOT ESTABLISHED on this project's own strategies.</p>
+</section>
+
+</main></div></body></html>

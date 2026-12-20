@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A trading desk that fires its own agents</title>
+<style>
+.viz-root{
+  color-scheme:light;
+  --surface-1:#ffffff; --plane:#f9f9f9;
+  --text-primary:#191919; --text-secondary:#666666;
+  --grid:#e7e7e7;
+  --series-1:#257de0; --series-2:#f47230;
+  --good:#0aac23; --warning:#fbb315; --critical:#dc3c3d;
+  --muted:#9aa0a6;
+}
+@media (prefers-color-scheme:dark){ :root:where(:not([data-theme="light"])) .viz-root{
+  color-scheme:dark;
+  --surface-1:#191919; --plane:#0b0b0b;
+  --text-primary:#efefef; --text-secondary:#9c9c9c;
+  --grid:#303030; --series-1:#338ced; --series-2:#e76624; --good:#12b934;
+  --muted:#7a7f85;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--text-primary);
+  font:14px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.viz-root{max-width:1120px;margin:0 auto;padding:28px 20px 64px}
+h1{font-size:28px;margin:0 0 6px;letter-spacing:-.02em;line-height:1.15}
+h2{font-size:17px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--text-secondary);font-size:13px;margin:0 0 22px}
+.card{background:var(--surface-1);border:1px solid var(--grid);border-radius:10px;
+  padding:18px 20px;margin-bottom:16px}
+.cardhead{margin-bottom:14px}
+.cardhead p{color:var(--text-secondary);font-size:12.5px;margin:4px 0 0;max-width:74ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface-1);border:1px solid var(--grid);border-radius:10px;padding:14px 16px}
+.kpi .v{font-size:29px;font-weight:600;letter-spacing:-.02em;line-height:1.1;
+  font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--text-secondary);font-size:11.5px;margin-top:5px;
+  text-transform:uppercase;letter-spacing:.05em}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th{text-align:right;color:var(--text-secondary);font-weight:500;padding:6px 8px;
+  border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:6px 8px;border-bottom:1px solid var(--grid);text-align:right}
+tbody tr:last-child td{border-bottom:none}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.tick{fill:var(--text-secondary);font-size:11px}
+.lab{fill:var(--text-primary);font-size:11.5px}
+.axis{stroke:var(--grid);stroke-width:1}
+.note{color:var(--text-secondary);font-size:12px;margin:12px 0 0;max-width:80ch}
+.pill{font-size:10.5px;padding:2px 8px;border-radius:999px;font-weight:500;white-space:nowrap}
+.p-good{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
+.p-warn{background:color-mix(in srgb,var(--warning) 25%,transparent);color:var(--text-primary)}
+.p-crit{background:color-mix(in srgb,var(--critical) 14%,transparent);color:var(--critical)}
+.hero{background:var(--surface-1);border:1px solid var(--grid);
+  border-left:3px solid var(--critical);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+.fire{border-left:3px solid var(--warning);padding:12px 16px;margin:12px 0;
+  background:color-mix(in srgb,var(--warning) 7%,transparent);border-radius:0 8px 8px 0}
+.fire b{color:var(--text-primary)}
+.fire .r{color:var(--text-secondary);font-size:12.5px;margin-top:3px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--text-secondary);
+  font-size:12px;margin:0 0 10px}
+.legend span{display:flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:3px;border-radius:2px}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;
+  background:var(--plane);padding:1px 4px;border-radius:4px}
+.tip{position:fixed;pointer-events:none;opacity:0;transition:opacity .08s;
+  background:var(--surface-1);border:1px solid var(--grid);border-radius:7px;
+  padding:8px 10px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.14);z-index:9;
+  font-variant-numeric:tabular-nums;max-width:280px}
+.tip b{display:block;margin-bottom:3px}
+</style></head>
+<body><div class="viz-root">
+
+<h1>A trading desk that fires its own agents</h1>
+<p class="sub">Six strategies &middot; $1,000 each &middot;
+45 Binance perpetuals &middot; 2021-01-01 to 2026-11-30 &middot;
+six real paper accounts, 126,773 fills,
+$538 paid in fees</p>
+
+<div class="hero">
+  <b>It fired 5 of 6. Not one was for being bad at its job.</b>
+  Every termination was a risk decision &mdash; a drawdown limit, which needs no
+  statistics and is right even if the agent was secretly good. The supervisor
+  never once had enough evidence to say an agent was genuinely unskilled, because
+  on daily data a desk of six cannot support that judgement for about twenty-seven
+  years. The one survivor is the benchmark.
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">5</div><div class="l">fired for risk</div></div>
+  <div class="kpi"><div class="v">0</div>
+    <div class="l">fired for performance</div></div>
+  <div class="kpi"><div class="v">33</div>
+    <div class="l">losing &amp; unfireable</div></div>
+  <div class="kpi"><div class="v">+32%</div><div class="l">desk return</div></div>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2>The roster</h2>
+  <p>Each agent is a signal already in this repository, already tested. Same
+  market, same costs, same leverage cap, one lag. The only difference is the
+  rule each one follows.</p></div>
+  <table><thead><tr><th>Agent</th><th style="text-align:left">Style</th>
+    <th style="text-align:left">What it does</th>
+    <th>Outcome</th></tr></thead><tbody><tr><td><b>TREND</b></td><td style="text-align:left">trend</td><td style="text-align:left">30-day time-series momentum, volatility scaled</td><td><span class="pill p-warn">fired (risk)</span></td></tr><tr><td><b>BREAKOUT</b></td><td style="text-align:left">cross-sectional</td><td style="text-align:left">long the top 30% of 30-day returns, short the bottom</td><td><span class="pill p-warn">fired (risk)</span></td></tr><tr><td><b>REVERSAL</b></td><td style="text-align:left">contrarian</td><td style="text-align:left">5-day cross-sectional reversal: buys the recent losers</td><td><span class="pill p-warn">fired (risk)</span></td></tr><tr><td><b>SCALPING</b></td><td style="text-align:left">high-turnover</td><td style="text-align:left">3-day momentum. Trades constantly; pays for the privilege</td><td><span class="pill p-warn">fired (risk)</span></td></tr><tr><td><b>MACRO</b></td><td style="text-align:left">slow trend</td><td style="text-align:left">90-day momentum. Patient, and rarely has anything to say</td><td><span class="pill p-warn">fired (risk)</span></td></tr><tr><td><b>PASSIVE</b></td><td style="text-align:left">benchmark</td><td style="text-align:left">volatility-targeted buy and hold &mdash; the bar, not a strategy</td><td><span class="pill p-good">running</span></td></tr></tbody></table>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2>Every agent's balance, and the moment it was cut off</h2>
+  <p>A line goes flat the day its agent was terminated: strategy disabled, trading
+  access revoked, remaining balance preserved. Colour marks status, not identity
+  &mdash; each line is labelled with its own name.</p></div>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--good)"></i>still running</span>
+    <span><i class="sw" style="background:var(--muted)"></i>terminated</span>
+    <span><i class="sw" style="background:var(--warning);height:9px;width:9px;border-radius:50%"></i>termination</span>
+  </div>
+  <svg id="c-eq" viewBox="0 0 760 360" role="img"
+    aria-label="Each agent's balance over time with termination points"></svg>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2>The terminations</h2>
+  <p>In order. Note the Sharpe column: these are not obviously bad agents.</p></div>
+  <div class="fire"><b>MACRO</b> &mdash; 2021-05-27, day 147 &middot;
+    P&amp;L +0.7% &middot; Sharpe +0.43 &middot;
+    $1,007 preserved
+    <div class="r">drawdown -42.7% breached the -35% limit. A risk decision, not a judgement about skill.</div></div>
+  <div class="fire"><b>SCALPING</b> &mdash; 2021-06-17, day 168 &middot;
+    P&amp;L +25.6% &middot; Sharpe +1.02 &middot;
+    $1,256 preserved
+    <div class="r">drawdown -35.6% breached the -35% limit. A risk decision, not a judgement about skill.</div></div>
+  <div class="fire"><b>REVERSAL</b> &mdash; 2022-06-09, day 525 &middot;
+    P&amp;L -26.7% &middot; Sharpe -0.59 &middot;
+    $733 preserved
+    <div class="r">drawdown -36.4% breached the -35% limit. A risk decision, not a judgement about skill.</div></div>
+  <div class="fire"><b>BREAKOUT</b> &mdash; 2022-06-30, day 546 &middot;
+    P&amp;L -22.4% &middot; Sharpe -0.53 &middot;
+    $776 preserved
+    <div class="r">drawdown -35.8% breached the -35% limit. A risk decision, not a judgement about skill.</div></div>
+  <div class="fire"><b>TREND</b> &mdash; 2022-11-24, day 693 &middot;
+    P&amp;L +185.7% &middot; Sharpe +1.11 &middot;
+    $2,857 preserved
+    <div class="r">drawdown -35.5% breached the -35% limit. A risk decision, not a judgement about skill.</div></div>
+  <p class="note"><b>TREND was terminated up +186% with a Sharpe of
+  +1.11</b> &mdash; the best agent on the desk, cut off for
+  drawdown. That is the risk rule working as designed, not a mistake. It is also
+  the clearest possible demonstration that firing on a drawdown and firing for
+  lack of skill are different decisions that a leaderboard makes look identical.</p>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2>Why nobody was ever fired for performance</h2>
+  <p>The curve is the smallest annual Sharpe a desk of six can tell apart from
+  luck, at 80% power, after pricing in that we review six at once and terminate
+  the worst. The band is where genuinely bad strategies actually live.</p></div>
+  <svg id="c-floor" viewBox="0 0 760 330" role="img"
+    aria-label="Resolvable Sharpe against days of history"></svg>
+  <p class="note">The chart starts at one year because before that the curve is
+  off the top of it: at 125 days the floor is <b>7.0</b>, and at 60 days it is
+  <b>10.2</b>. To fire an agent for being bad you need its measured Sharpe past
+  that curve. A real dud runs about &minus;0.5 to &minus;1.0, and the curve does not
+  reach 1.0 until roughly <b>10,000 trading days &mdash; twenty-seven years</b>.
+  Before that, &ldquo;underperforming&rdquo; and &ldquo;unlucky&rdquo; are the same
+  picture, and a desk that fires on it is sampling noise with extra steps.</p>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2>Is it just the risk limit?</h2>
+  <p>No. Loosening it, or removing it entirely, changes who survives and changes
+  nothing about what can be known.</p></div>
+  <table><thead><tr><th>Drawdown limit</th><th>Reviews</th><th>Scorecards</th>
+    <th>Fired for risk</th><th>Fired for performance</th>
+    <th>Losing but unfireable</th></tr></thead><tbody><tr><td>-25%</td><td>34</td><td>83</td><td>6</td><td><b>0</b></td><td>15 (18%)</td></tr><tr><td>-35%</td><td>101</td><td>195</td><td>5</td><td><b>0</b></td><td>33 (17%)</td></tr><tr><td>-50%</td><td>101</td><td>303</td><td>5</td><td><b>0</b></td><td>83 (27%)</td></tr><tr><td>-75%</td><td>101</td><td>469</td><td>2</td><td><b>0</b></td><td>192 (41%)</td></tr><tr><td>none</td><td>101</td><td>606</td><td>0</td><td><b>0</b></td><td>301 (50%)</td></tr></tbody></table>
+  <p class="note">The performance column is zero in every row, including the row
+  with no risk limit at all. With nothing forcing anyone out, <b>half</b> of all
+  scorecards show an agent losing money that the desk has no basis to fire.</p>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2>What this is actually saying</h2></div>
+  <table><tbody>
+    <tr><td><b>Fire for risk</b></td><td style="text-align:left">A drawdown limit
+      needs no inference. It is immediate, it is correct even if the agent was
+      secretly brilliant, and it is the only firing rule that works at short
+      horizons. Use it, and call it what it is.</td></tr>
+    <tr><td><b>Fire for performance</b></td><td style="text-align:left">An
+      <i>inference</i>, and it needs the sample to support it. A leaderboard
+      sorted by P&amp;L looks like evidence and is not.</td></tr>
+    <tr><td><b>Everything between</b></td><td style="text-align:left">Negative,
+      ugly, and unresolvable. The honest desk says so instead of inventing a
+      verdict. That is the column this one adds.</td></tr>
+  </tbody></table>
+  <p class="note">Limits, stated plainly: this is a paper desk on historical data.
+  It places no orders and holds no keys. What <i>is</i> real is the bookkeeping:
+  each agent holds signed lots in its own account, every entry and exit crosses
+  the spread and pays a fee, and the equity you see is what survived that
+  friction &mdash; 126,773 fills and $537.79 of fees across the six. The agents are six signals, not a survey
+  of what is possible &mdash; a different six would reorder the leaderboard and
+  would not change the arithmetic underneath it. The claim here is about what a
+  supervisor can <i>know</i>, not about which strategies are good.</p>
+</div>
+
+<div class="tip" id="tip"></div>
+<script>
+const D = {"start": "2021-01-01", "end": "2026-11-30", "symbols": 45, "bars": 2160, "rules": {"dd": -0.35, "every": 21, "cap": 1000.0, "min_days": 60}, "roster": [{"name": "TREND", "kind": "trend", "blurb": "30-day time-series momentum, volatility scaled"}, {"name": "BREAKOUT", "kind": "cross-sectional", "blurb": "long the top 30% of 30-day returns, short the bottom"}, {"name": "REVERSAL", "kind": "contrarian", "blurb": "5-day cross-sectional reversal: buys the recent losers"}, {"name": "SCALPING", "kind": "high-turnover", "blurb": "3-day momentum. Trades constantly; pays for the privilege"}, {"name": "MACRO", "kind": "slow trend", "blurb": "90-day momentum. Patient, and rarely has anything to say"}, {"name": "PASSIVE", "kind": "benchmark", "blurb": "volatility-targeted buy and hold -- the bar, not a strategy"}], "weeks": ["2021-01-03", "2021-01-10", "2021-01-17", "2021-01-24", "2021-01-31", "2021-02-07", "2021-02-14", "2021-02-21", "2021-02-28", "2021-03-07", "2021-03-14", "2021-03-21", "2021-03-28", "2021-04-04", "2021-04-11", "2021-04-18", "2021-04-25", "2021-05-02", "2021-05-09", "2021-05-16", "2021-05-23", "2021-05-30", "2021-06-06", "2021-06-13", "2021-06-20", "2021-06-27", "2021-07-04", "2021-07-11", "2021-07-18", "2021-07-25", "2021-08-01", "2021-08-08", "2021-08-15", "2021-08-22", "2021-08-29", "2021-09-05", "2021-09-12", "2021-09-19", "2021-09-26", "2021-10-03", "2021-10-10", "2021-10-17", "2021-10-24", "2021-10-31", "2021-11-07", "2021-11-14", "2021-11-21", "2021-11-28", "2021-12-05", "2021-12-12", "2021-12-19", "2021-12-26", "2022-01-02", "2022-01-09", "2022-01-16", "2022-01-23", "2022-01-30", "2022-02-06", "2022-02-13", "2022-02-20", "2022-02-27", "2022-03-06", "2022-03-13", "2022-03-20", "2022-03-27", "2022-04-03", "2022-04-10", "2022-04-17", "2022-04-24", "2022-05-01", "2022-05-08", "2022-05-15", "2022-05-22", "2022-05-29", "2022-06-05", "2022-06-12", "2022-06-19", "2022-06-26", "2022-07-03", "2022-07-10", "2022-07-17", "2022-07-24", "2022-07-31", "2022-08-07", "2022-08-14", "2022-08-21", "2022-08-28", "2022-09-04", "2022-09-11", "2022-09-18", "2022-09-25", "2022-10-02", "2022-10-09", "2022-10-16", "2022-10-23", "2022-10-30", "2022-11-06", "2022-11-13", "2022-11-20", "2022-11-27", "2022-12-04", "2022-12-11", "2022-12-18", "2022-12-25", "2023-01-01", "2023-01-08", "2023-01-15", "2023-01-22", "2023-01-29", "2023-02-05", "2023-02-12", "2023-02-19", "2023-02-26", "2023-03-05", "2023-03-12", "2023-03-19", "2023-03-26", "2023-04-02", "2023-04-09", "2023-04-16", "2023-04-23", "2023-04-30", "2023-05-07", "2023-05-14", "2023-05-21", "2023-05-28", "2023-06-04", "2023-06-11", "2023-06-18", "2023-06-25", "2023-07-02", "2023-07-09", "2023-07-16", "2023-07-23", "2023-07-30", "2023-08-06", "2023-08-13", "2023-08-20", "2023-08-27", "2023-09-03", "2023-09-10", "2023-09-17", "2023-09-24", "2023-10-01", "2023-10-08", "2023-10-15", "2023-10-22", "2023-10-29", "2023-11-05", "2023-11-12", "2023-11-19", "2023-11-26", "2023-12-03", "2023-12-10", "2023-12-17", "2023-12-24", "2023-12-31", "2024-01-07", "2024-01-14", "2024-01-21", "2024-01-28", "2024-02-04", "2024-02-11", "2024-02-18", "2024-02-25", "2024-03-03", "2024-03-10", "2024-03-17", "2024-03-24", "2024-03-31", "2024-04-07", "2024-04-14", "2024-04-21", "2024-04-28", "2024-05-05", "2024-05-12", "2024-05-19", "2024-05-26", "2024-06-02", "2024-06-09", "2024-06-16", "2024-06-23", "2024-06-30", "2024-07-07", "2024-07-14", "2024-07-21", "2024-07-28", "2024-08-04", "2024-08-11", "2024-08-18", "2024-08-25", "2024-09-01", "2024-09-08", "2024-09-15", "2024-09-22", "2024-09-29", "2024-10-06", "2024-10-13", "2024-10-20", "2024-10-27", "2024-11-03", "2024-11-10", "2024-11-17", "2024-11-24", "2024-12-01", "2024-12-08", "2024-12-15", "2024-12-22", "2024-12-29", "2025-01-05", "2025-01-12", "2025-01-19", "2025-01-26", "2025-02-02", "2025-02-09", "2025-02-16", "2025-02-23", "2025-03-02", "2025-03-09", "2025-03-16", "2025-03-23", "2025-03-30", "2025-04-06", "2025-04-13", "2025-04-20", "2025-04-27", "2025-05-04", "2025-05-11", "2025-05-18", "2025-05-25", "2025-06-01", "2025-06-08", "2025-06-15", "2025-06-22", "2025-06-29", "2025-07-06", "2025-07-13", "2025-07-20", "2025-07-27", "2025-08-03", "2025-08-10", "2025-08-17", "2025-08-24", "2025-08-31", "2025-09-07", "2025-09-14", "2025-09-21", "2025-09-28", "2025-10-05", "2025-10-12", "2025-10-19", "2025-10-26", "2025-11-02", "2025-11-09", "2025-11-16", "2025-11-23", "2025-11-30", "2025-12-07", "2025-12-14", "2025-12-21", "2025-12-28", "2026-01-04", "2026-01-11", "2026-01-18", "2026-01-25", "2026-02-01", "2026-02-08", "2026-02-15", "2026-02-22", "2026-03-01", "2026-03-08", "2026-03-15", "2026-03-22", "2026-03-29", "2026-04-05", "2026-04-12", "2026-04-19", "2026-04-26", "2026-05-03", "2026-05-10", "2026-05-17", "2026-05-24", "2026-05-31", "2026-06-07", "2026-06-14", "2026-06-21", "2026-06-28", "2026-07-05", "2026-07-12", "2026-07-19", "2026-07-26", "2026-08-02", "2026-08-09", "2026-08-16", "2026-08-23", "2026-08-30", "2026-09-06", "2026-09-13", "2026-09-20", "2026-09-27", "2026-10-04", "2026-10-11", "2026-10-18", "2026-10-25", "2026-11-01", "2026-11-08", "2026-11-15", "2026-11-22", "2026-11-29", "2026-12-06"], "curves": {"TREND": [1000.0, 1000.0, 1000.0, 1000.0, 999.3, 1240.7, 1824.3, 2007.6, 1498.0, 1747.7, 1890.2, 1892.1, 2034.8, 2354.9, 2701.0, 2963.0, 2550.5, 2810.6, 3175.1, 2880.3, 3122.2, 2505.0, 2214.9, 2413.8, 2590.4, 2818.5, 2472.2, 2503.6, 2790.1, 2695.7, 2706.4, 2736.0, 3394.4, 3646.5, 3531.5, 4188.8, 3674.5, 3536.8, 3700.4, 3353.3, 3202.1, 3163.6, 3133.5, 3210.7, 3240.6, 3253.0, 3044.1, 3069.1, 3552.9, 3523.2, 3595.7, 3146.2, 3184.6, 3300.2, 3010.8, 3601.3, 3560.3, 3062.3, 3026.1, 3084.8, 3086.1, 2995.8, 3038.0, 2672.4, 3024.3, 3242.9, 2739.6, 2585.6, 2667.5, 2936.3, 3070.9, 3572.9, 3631.1, 3904.8, 3707.2, 3958.3, 4027.9, 3540.6, 3715.6, 3502.0, 3541.7, 3678.5, 3638.9, 3800.0, 3923.1, 3519.4, 3345.0, 3150.7, 3023.7, 3353.0, 3355.7, 3323.8, 3236.1, 3387.2, 3324.8, 3246.6, 2974.3, 3030.4, 3045.1, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6, 2856.6], "BREAKOUT": [1000.0, 1000.0, 1000.0, 1000.0, 999.3, 1095.9, 959.9, 977.7, 976.5, 939.8, 986.5, 997.5, 1028.9, 1024.2, 1039.8, 1152.9, 1116.6, 1098.0, 1192.3, 1180.2, 1141.6, 1052.4, 996.6, 996.3, 988.9, 995.9, 949.6, 944.4, 928.7, 901.5, 866.1, 848.2, 860.3, 890.4, 893.5, 873.4, 998.4, 988.4, 1003.5, 997.6, 953.1, 967.7, 959.9, 940.9, 919.1, 935.1, 935.6, 986.4, 957.2, 931.3, 940.5, 912.0, 932.6, 934.5, 915.7, 907.1, 894.9, 857.8, 858.7, 852.2, 836.6, 846.1, 857.7, 861.9, 843.7, 836.1, 805.1, 807.7, 823.3, 853.0, 842.2, 864.0, 843.2, 876.5, 827.7, 839.4, 816.7, 768.1, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2, 776.2], "REVERSAL": [1000.0, 1061.0, 975.6, 1005.8, 1090.2, 1064.5, 1037.8, 1019.0, 1017.3, 1035.0, 1018.7, 1072.4, 1052.3, 1053.9, 1054.6, 936.6, 940.9, 1020.0, 928.8, 923.7, 954.7, 1052.0, 1048.5, 1038.9, 1046.0, 1087.3, 1057.9, 1011.9, 1001.5, 1001.3, 1022.4, 1035.4, 1024.3, 974.4, 956.6, 919.0, 868.1, 917.2, 910.4, 895.6, 909.7, 895.0, 902.6, 900.8, 920.4, 896.8, 907.3, 868.9, 868.4, 916.9, 920.0, 907.1, 899.4, 871.0, 897.9, 889.1, 884.6, 887.8, 864.2, 875.4, 880.1, 879.9, 865.7, 889.6, 835.1, 797.0, 782.7, 781.9, 822.0, 810.5, 801.0, 770.5, 758.7, 724.7, 753.4, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0, 733.0], "SCALPING": [1000.0, 1000.0, 1000.0, 869.0, 754.3, 871.9, 1244.2, 1196.7, 1407.7, 1335.2, 1317.6, 1282.0, 1275.9, 1399.0, 1391.1, 1563.5, 1783.8, 1708.8, 1657.8, 1587.1, 1950.2, 1426.9, 1279.4, 1335.8, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0, 1256.0], "MACRO": [1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1057.3, 1228.3, 1362.0, 1095.9, 1425.4, 1747.0, 1532.2, 1128.6, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1, 1007.1], "PASSIVE": [1000.0, 1000.0, 1000.0, 1018.3, 1028.9, 1063.0, 1126.7, 1141.2, 1100.6, 1125.3, 1133.6, 1148.2, 1151.9, 1194.4, 1227.6, 1251.5, 1211.9, 1264.4, 1304.3, 1285.0, 1208.9, 1228.9, 1239.4, 1229.1, 1220.8, 1198.5, 1222.5, 1216.9, 1191.4, 1213.0, 1247.8, 1276.0, 1348.3, 1372.1, 1363.2, 1412.7, 1379.0, 1371.4, 1343.7, 1370.6, 1368.2, 1376.2, 1383.0, 1399.1, 1416.2, 1425.2, 1396.0, 1383.7, 1325.8, 1325.8, 1316.2, 1348.7, 1342.8, 1307.1, 1324.9, 1235.8, 1238.9, 1279.2, 1263.8, 1247.6, 1239.6, 1230.5, 1232.2, 1269.1, 1326.0, 1347.2, 1291.9, 1274.2, 1276.8, 1240.8, 1222.9, 1169.2, 1164.5, 1152.8, 1159.5, 1121.3, 1104.6, 1123.7, 1112.7, 1121.5, 1125.8, 1149.2, 1170.9, 1185.7, 1195.4, 1154.3, 1131.2, 1150.7, 1166.0, 1126.5, 1134.2, 1128.8, 1139.5, 1120.6, 1125.4, 1158.9, 1181.1, 1093.3, 1091.2, 1102.8, 1108.3, 1101.2, 1054.2, 1049.1, 1036.9, 1074.2, 1144.9, 1164.4, 1186.5, 1187.7, 1173.1, 1206.4, 1205.8, 1180.5, 1166.5, 1199.3, 1194.1, 1205.2, 1210.4, 1236.4, 1186.0, 1185.3, 1168.4, 1144.7, 1144.7, 1167.2, 1160.4, 1065.9, 1067.3, 1122.0, 1137.3, 1124.1, 1154.1, 1159.0, 1152.7, 1137.4, 1143.4, 1064.2, 1058.0, 1053.0, 1051.1, 1054.1, 1057.7, 1098.9, 1077.2, 1062.5, 1094.6, 1146.1, 1182.4, 1237.9, 1225.0, 1220.1, 1234.9, 1274.1, 1254.1, 1276.3, 1288.7, 1244.8, 1264.4, 1262.8, 1256.0, 1251.0, 1272.7, 1322.5, 1344.2, 1461.8, 1503.9, 1495.4, 1487.6, 1506.1, 1486.0, 1433.4, 1442.6, 1435.9, 1440.3, 1423.3, 1435.4, 1465.7, 1451.1, 1425.2, 1401.1, 1350.2, 1369.9, 1307.8, 1359.4, 1387.5, 1366.3, 1296.6, 1301.1, 1309.9, 1351.0, 1298.5, 1298.8, 1317.4, 1355.5, 1380.9, 1340.8, 1339.8, 1374.1, 1335.1, 1312.6, 1416.5, 1459.3, 1537.1, 1575.5, 1646.5, 1614.3, 1557.2, 1561.6, 1592.1, 1565.8, 1564.5, 1558.2, 1505.4, 1488.2, 1503.0, 1508.1, 1512.6, 1449.7, 1454.5, 1468.0, 1447.9, 1410.6, 1435.4, 1444.4, 1473.3, 1460.9, 1540.5, 1518.8, 1515.6, 1487.6, 1491.1, 1480.1, 1436.3, 1482.7, 1477.0, 1549.5, 1608.7, 1597.9, 1546.8, 1588.3, 1586.6, 1597.9, 1578.7, 1584.9, 1600.1, 1590.5, 1565.9, 1602.1, 1533.7, 1523.1, 1532.1, 1524.8, 1525.8, 1493.5, 1464.0, 1471.3, 1458.1, 1442.9, 1422.3, 1434.7, 1464.5, 1461.3, 1466.2, 1423.8, 1373.2, 1349.6, 1356.6, 1348.6, 1341.2, 1335.2, 1363.2, 1342.0, 1336.4, 1354.7, 1357.5, 1372.6, 1394.0, 1390.9, 1435.0, 1384.5, 1382.6, 1379.4, 1301.3, 1312.7, 1296.9, 1272.8, 1301.0, 1293.5, 1288.9, 1289.8, 1269.2, 1275.9, 1258.3, 1371.5, 1350.2, 1392.1, 1395.8, 1426.6, 1454.6, 1455.7, 1459.2, 1428.5, 1419.2, 1402.5, 1373.9, 1317.6, 1296.1, 1296.8, 1302.3]}, "fires": [{"name": "MACRO", "date": "2021-05-27", "day": 147, "equity": 1007, "pnl": 0.007094665463268424, "sharpe": 0.43249689582665024, "dd": -0.426772000166431, "dd_now": -0.4267720313489485, "floor": 6.500646823875425, "reason": "drawdown -42.7% breached the -35% limit. A risk decision, not a judgement about skill"}, {"name": "SCALPING", "date": "2021-06-17", "day": 168, "equity": 1256, "pnl": 0.25596375114314807, "sharpe": 1.0167428145980233, "dd": -0.35599489888136304, "dd_now": -0.35599493135603366, "floor": 5.917400124717695, "reason": "drawdown -35.6% breached the -35% limit. A risk decision, not a judgement about skill"}, {"name": "REVERSAL", "date": "2022-06-09", "day": 525, "equity": 733, "pnl": -0.26695970380398715, "sharpe": -0.5886153155925634, "dd": -0.37304753261425017, "dd_now": -0.3640464904812716, "floor": 3.2185568886438114, "reason": "drawdown -36.4% breached the -35% limit. A risk decision, not a judgement about skill"}, {"name": "BREAKOUT", "date": "2022-06-30", "day": 546, "equity": 776, "pnl": -0.22383270273020284, "sharpe": -0.5259299155191093, "dd": -0.3699365923975385, "dd_now": -0.35809433427133197, "floor": 2.992738764047189, "reason": "drawdown -35.8% breached the -35% limit. A risk decision, not a judgement about skill"}, {"name": "TREND", "date": "2022-11-24", "day": 693, "equity": 2857, "pnl": 1.8565930648154416, "sharpe": 1.1144087036843227, "dd": -0.39336903089527253, "dd_now": -0.355383285299691, "floor": 2.413635536930392, "reason": "drawdown -35.5% breached the -35% limit. A risk decision, not a judgement about skill"}], "boards": [{"date": "2021-05-27", "day": 147, "fired": ["MACRO"], "cards": [{"name": "PASSIVE", "days": 146, "equity": 1240.7653080722594, "pnl_pct": 0.24076530807225938, "win_rate": 0.5205479452054794, "max_dd": -0.07458385860394012, "dd_now": -0.05017601392598736, "sharpe": 3.3880062429868834, "floor": 6.500646823875425, "resolvable": false, "status": "PASS", "reason": ""}, {"name": "TREND", "days": 146, "equity": 2285.447518722387, "pnl_pct": 1.2854475187223868, "win_rate": 0.4863013698630137, "max_dd": -0.31163153004750854, "dd_now": -0.2922225134668459, "sharpe": 2.8479656627762213, "floor": 6.500646823875425, "resolvable": false, "status": "PASS", "reason": ""}, {"name": "SCALPING", "days": 146, "equity": 1503.545335626868, "pnl_pct": 0.5035453356268682, "win_rate": 0.4931506849315068, "max_dd": -0.267742633992174, "dd_now": -0.22904557062384834, "sharpe": 1.5552052869171666, "floor": 6.500646823875425, "resolvable": false, "status": "PASS", "reason": ""}, {"name": "BREAKOUT", "days": 146, "equity": 1069.429449830345, "pnl_pct": 0.06942944983034494, "win_rate": 0.3972602739726027, "max_dd": -0.15350895763510586, "dd_now": -0.11556074913502623, "sharpe": 0.6497814846687425, "floor": 6.500646823875425, "resolvable": false, "status": "PASS", "reason": ""}, {"name": "MACRO", "days": 146, "equity": 1007.0946654632685, "pnl_pct": 0.007094665463268424, "win_rate": 0.2054794520547945, "max_dd": -0.426772000166431, "dd_now": -0.4267720313489485, "sharpe": 0.43249689582665024, "floor": 6.500646823875425, "resolvable": false, "status": "FIRED_RISK", "reason": "drawdown -42.7% breached the -35% limit. A risk decision, not a judgement about skill"}, {"name": "REVERSAL", "days": 146, "equity": 1013.6889971133738, "pnl_pct": 0.013688997113373791, "win_rate": 0.4794520547945205, "max_dd": -0.20048898928247205, "dd_now": -0.12056802522300869, "sharpe": 0.29034419583263754, "floor": 6.500646823875425, "resolvable": false, "status": "PASS", "reason": ""}]}, {"date": "2021-06-17", "day": 168, "fired": ["SCALPING"], "cards": [{"name": "PASSIVE", "days": 167, "equity": 1228.8329559861795, "pnl_pct": 0.22883295598617948, "win_rate": 0.5089820359281437, "max_dd": -0.07458385860394012, "dd_now": -0.059310403925372124, "sharpe": 2.9655793592139017, "floor": 5.917400124717695, "resolvable": false, "status": "PASS", "reason": ""}, {"name": "TREND", "days": 167, "equity": 2416.357786062959, "pnl_pct": 1.4163577860629588, "win_rate": 0.49700598802395207, "max_dd": -0.36032244301346916, "dd_now": -0.25168107061127365, "sharpe": 2.652340694619882, "floor": 5.917400124717695, "resolvable": false, "status": "PASS", "reason": ""}, {"name": "SCALPING", "days": 167, "equity": 1255.963751143148, "pnl_pct": 0.25596375114314807, "win_rate": 0.47904191616766467, "max_dd": -0.35599489888136304, "dd_now": -0.35599493135603366, "sharpe": 1.0167428145980233, "floor": 5.917400124717695, "resolvable": false, "status": "FIRED_RISK", "reason": "drawdown -35.6% breached the -35% limit. A risk decision, not a judgement about skill"}, {"name": "REVERSAL", "days": 167, "equity": 1044.9547479450787, "pnl_pct": 0.0449547479450787, "win_rate": 0.47904191616766467, "max_dd": -0.20048898928247205, "dd_now": -0.0934432353958421, "sharpe": 0.4314864838943799, "floor": 5.917400124717695, "resolvable": false, "status": "PASS", "reason": ""}, {"name": "BREAKOUT", "days": 167, "equity": 986.4252006524922, "pnl_pct": -0.013574799347507827, "win_rate": 0.39520958083832336, "max_dd": -0.19250166024210214, "dd_now": -0.18420690056943445, "sharpe": 0.07951004761601098, "floor": 5.917400124717695, "resolvable": false, "status": "PASS", "reason": ""}]}, {"date": "2022-06-09", "day": 525, "fired": ["REVERSAL"], "cards": [{"name": "TREND", "days": 524, "equity": 3672.0226311340907, "pnl_pct": 2.672022631134091, "win_rate": 0.5038167938931297, "max_dd": -0.39336903089527253, "dd_now": -0.14435390541959148, "sharpe": 1.5412253775574645, "floor": 3.2185568886438114, "resolvable": false, "status": "PASS", "reason": ""}, {"name": "PASSIVE", "days": 524, "equity": 1163.1383954826408, "pnl_pct": 0.16313839548264086, "win_rate": 0.5438931297709924, "max_dd": -0.20848051185473238, "dd_now": -0.19193303394317673, "sharpe": 0.7119706388471154, "floor": 3.2185568886438114, "resolvable": false, "status": "PASS", "reason": ""}, {"name": "BREAKOUT", "days": 524, "equity": 839.3496471255087, "pnl_pct": -0.16065035287449136, "win_rate": 0.4446564885496183, "max_dd": -0.33917063153707416, "dd_now": -0.3058412845884949, "sharpe": -0.3380492050495121, "floor": 3.2185568886438114, "resolvable": false, "status": "REVIEW", "reason": "Sharpe -0.34 but this record can only resolve 3.22. Underperforming and UNRESOLVABLE -- firing here would be firing on noise"}, {"name": "REVERSAL", "days": 524, "equity": 733.0402961960128, "pnl_pct": -0.26695970380398715, "win_rate": 0.4751908396946565, "max_dd": -0.37304753261425017, "dd_now": -0.3640464904812716, "sharpe": -0.5886153155925634, "floor": 3.2185568886438114, "resolvable": false, "status": "FIRED_RISK", "reason": "drawdown -36.4% breached the -35% limit. A risk decision, not a judgement about skill"}]}, {"date": "2022-06-30", "day": 546, "fired": ["BREAKOUT"], "cards": [{"name": "TREND", "days": 545, "equity": 3718.727174852741, "pnl_pct": 2.718727174852741, "win_rate": 0.5045871559633027, "max_dd": -0.39336903089527253, "dd_now": -0.16083472866821857, "sharpe": 1.5023521920458045, "floor": 2.992738764047189, "resolvable": false, "status": "PASS", "reason": ""}, {"name": "PASSIVE", "days": 545, "equity": 1112.013164515661, "pnl_pct": 0.11201316451566101, "win_rate": 0.5412844036697247, "max_dd": -0.24472665297771046, "dd_now": -0.22745125811743694, "sharpe": 0.5054472750490304, "floor": 2.992738764047189, "resolvable": false, "status": "PASS", "reason": ""}, {"name": "BREAKOUT", "days": 545, "equity": 776.1672972697971, "pnl_pct": -0.22383270273020284, "win_rate": 0.44587155963302755, "max_dd": -0.3699365923975385, "dd_now": -0.35809433427133197, "sharpe": -0.5259299155191093, "floor": 2.992738764047189, "resolvable": false, "status": "FIRED_RISK", "reason": "drawdown -35.8% breached the -35% limit. A risk decision, not a judgement about skill"}]}, {"date": "2022-11-24", "day": 693, "fired": ["TREND"], "cards": [{"name": "TREND", "days": 692, "equity": 2856.5930648154417, "pnl_pct": 1.8565930648154416, "win_rate": 0.49710982658959535, "max_dd": -0.39336903089527253, "dd_now": -0.355383285299691, "sharpe": 1.1144087036843227, "floor": 2.413635536930392, "resolvable": false, "status": "FIRED_RISK", "reason": "drawdown -35.5% breached the -35% limit. A risk decision, not a judgement about skill"}, {"name": "PASSIVE", "days": 692, "equity": 1104.1841235809934, "pnl_pct": 0.10418412358099349, "win_rate": 0.5361271676300579, "max_dd": -0.25173654676462986, "dd_now": -0.23289032657204367, "sharpe": 0.3856457522028965, "floor": 2.413635536930392, "resolvable": false, "status": "PASS", "reason": ""}]}, {"date": "2026-11-12", "day": 2142, "fired": [], "cards": [{"name": "PASSIVE", "days": 2141, "equity": 1368.1880354811456, "pnl_pct": 0.36818803548114554, "win_rate": 0.5291919663708547, "max_dd": -0.28188476599136214, "dd_now": -0.16902829208617498, "sharpe": 0.40240717998331027, "floor": 1.1570267048827685, "resolvable": false, "status": "PASS", "reason": ""}]}], "summary": {"reviews": 101, "scorecards": 195, "fired_for_risk": ["TREND", "BREAKOUT", "REVERSAL", "SCALPING", "MACRO"], "fired_for_performance": [], "still_running": ["PASSIVE"], "negative_but_unresolvable": 33, "share_unresolvable": 0.16923076923076924, "desk_return": 0.3218601499999998}, "sens": [{"dd": -0.25, "reviews": 34, "cards": 83, "risk": 6, "perf": 0, "unres": 15, "share": 0.18072289156626506}, {"dd": -0.35, "reviews": 101, "cards": 195, "risk": 5, "perf": 0, "unres": 33, "share": 0.16923076923076924}, {"dd": -0.5, "reviews": 101, "cards": 303, "risk": 5, "perf": 0, "unres": 83, "share": 0.2739273927392739}, {"dd": -0.75, "reviews": 101, "cards": 469, "risk": 2, "perf": 0, "unres": 192, "share": 0.4093816631130064}, {"dd": -1.0, "reviews": 101, "cards": 606, "risk": 0, "perf": 0, "unres": 301, "share": 0.4966996699669967}], "floor": [{"days": 60, "years": 0.1643835616438356, "floor": 10.17497977354433}, {"days": 125, "years": 0.3424657534246575, "floor": 7.028297542911278}, {"days": 250, "years": 0.684931506849315, "floor": 4.962925105657421}, {"days": 500, "years": 1.36986301369863, "floor": 3.5069135076851268}, {"days": 1000, "years": 2.73972602739726, "floor": 2.4789141223774687}, {"days": 2000, "years": 5.47945205479452, "floor": 1.752557439541573}, {"days": 5000, "years": 13.698630136986301, "floor": 1.1083010462111305}, {"days": 10000, "years": 27.397260273972602, "floor": 0.7836604172441715}, {"days": 20000, "years": 54.794520547945204, "floor": 0.5541221322832335}], "ledger": {"TREND": {"ticks": 693, "fills": 27790, "fees": 216.7, "positions": 0}, "BREAKOUT": {"ticks": 546, "fills": 14771, "fees": 79.35, "positions": 0}, "REVERSAL": {"ticks": 525, "fills": 16721, "fees": 162.6, "positions": 0}, "SCALPING": {"ticks": 168, "fills": 6422, "fees": 58.73, "positions": 0}, "MACRO": {"ticks": 147, "fills": 2436, "fees": 5.32, "positions": 0}, "PASSIVE": {"ticks": 2160, "fills": 58633, "fees": 15.09, "positions": 43}, "TOTAL": {"ticks": 4239, "fills": 126773, "fees": 537.79, "positions": 43}}, "final": {"TREND": "FIRED_RISK", "BREAKOUT": "FIRED_RISK", "REVERSAL": "FIRED_RISK", "SCALPING": "FIRED_RISK", "MACRO": "FIRED_RISK", "PASSIVE": "RUNNING"}};
+const $=s=>document.querySelector(s), tip=$('#tip');
+const mk=(t,a)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);
+  for(const k in a) e.setAttribute(k,a[k]); return e;};
+function hov(el,html){
+  el.style.cursor='default';
+  el.addEventListener('mousemove',e=>{tip.innerHTML=html;tip.style.opacity=1;
+    tip.style.left=Math.min(e.clientX+14,innerWidth-290)+'px';
+    tip.style.top=(e.clientY+16)+'px';});
+  el.addEventListener('mouseleave',()=>tip.style.opacity=0);
+}
+
+/* ---- equity curves ---- */
+(function(){
+  const svg=$('#c-eq'), W=760,H=360,mL=46,mR=96,mT=16,mB=34;
+  const pw=W-mL-mR, ph=H-mT-mB;
+  const names=Object.keys(D.curves), n=D.weeks.length;
+  let hi=0; names.forEach(k=>D.curves[k].forEach(v=>{if(v>hi)hi=v;}));
+  hi=Math.ceil(hi/500)*500;
+  const X=i=>mL+i/(n-1)*pw, Y=v=>mT+ph-v/hi*ph;
+  for(let g=0;g<=4;g++){ const v=hi*g/4;
+    svg.appendChild(mk('line',{x1:mL,x2:mL+pw,y1:Y(v),y2:Y(v),class:'axis'}));
+    const t=mk('text',{x:mL-8,y:Y(v)+4,class:'tick','text-anchor':'end'});
+    t.textContent='$'+v.toLocaleString(); svg.appendChild(t);}
+  let prevYr='';
+  D.weeks.forEach((w,i)=>{ const yr=w.slice(0,4);
+    if(yr!==prevYr){ prevYr=yr;
+      const t=mk('text',{x:X(i),y:H-12,class:'tick','text-anchor':'middle'});
+      t.textContent=yr; svg.appendChild(t);} });
+  const fireBy={}; D.fires.forEach(f=>fireBy[f.name]=f);
+  const ends=[];
+  names.forEach(k=>{
+    const v=D.curves[k], alive=D.final[k]==='RUNNING';
+    let d=''; v.forEach((y,i)=>{ d+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(y).toFixed(1); });
+    const col=alive?'var(--good)':'var(--muted)';
+    const p=mk('path',{d:d,fill:'none',stroke:col,'stroke-width':alive?2.4:1.8,
+      'stroke-linejoin':'round'});
+    const f=fireBy[k];
+    hov(p,`<b>${k}</b>`+(alive?'still running':
+      `terminated ${f.date}<br>Sharpe ${f.sharpe.toFixed(2)}, drawdown at cut ${(f.dd_now*100).toFixed(1)}%`)+
+      `<br>final $${v[v.length-1].toLocaleString()}`);
+    svg.appendChild(p);
+    ends.push({k:k,y:Y(v[v.length-1]),col:col,alive:alive});
+    if(f){ // marker at the week the line goes flat
+      let fi=v.length-1; for(let i=1;i<v.length;i++){ if(v[i]===v[i-1]&&v[i]===v[v.length-1]){fi=i;break;} }
+      const c=mk('circle',{cx:X(fi),cy:Y(v[fi]),r:4.5,fill:'var(--warning)',
+        stroke:'var(--surface-1)','stroke-width':2});
+      hov(c,`<b>${k} terminated</b>${f.date}<br>P&L ${(f.pnl*100).toFixed(1)}%, `+
+        `Sharpe ${f.sharpe.toFixed(2)}<br>$${f.equity.toLocaleString()} preserved`);
+      svg.appendChild(c);}
+  });
+  ends.sort((a,b)=>a.y-b.y);
+  for(let i=1;i<ends.length;i++) if(ends[i].y-ends[i-1].y<13) ends[i].y=ends[i-1].y+13;
+  ends.forEach(e=>{ const t=mk('text',{x:mL+pw+7,y:e.y+4,class:'lab',fill:e.col});
+    t.textContent=e.k+(e.alive?'':' \u2715'); svg.appendChild(t); });
+})();
+
+/* ---- the floor ---- */
+(function(){
+  const svg=$('#c-floor'), W=760,H=330,mL=52,mR=30,mT=20,mB=42;
+  const pw=W-mL-mR, ph=H-mT-mB;
+  // Start at one year. Before that the floor is 7-17 and clipping it to the
+  // axis would draw a flat line that reads as "constant", which is the
+  // opposite of the truth. The text says what happens below 250 days.
+  const F=D.floor.filter(p=>p.days>=250), lx=v=>Math.log10(v);
+  const x0=lx(250), x1=lx(20000), ymax=5;
+  const X=v=>mL+(lx(v)-x0)/(x1-x0)*pw, Y=v=>mT+ph-v/ymax*ph;
+  for(let g=0;g<=5;g++){ const v=ymax*g/5;
+    svg.appendChild(mk('line',{x1:mL,x2:mL+pw,y1:Y(v),y2:Y(v),class:'axis'}));
+    const t=mk('text',{x:mL-8,y:Y(v)+4,class:'tick','text-anchor':'end'});
+    t.textContent=v.toFixed(1); svg.appendChild(t);}
+  [[250,'1 yr'],[1250,'5 yr'],[2500,'10 yr'],[6850,'~27 yr'],[20000,'55 yr']]
+   .forEach(([v,l])=>{
+    const t=mk('text',{x:X(v),y:H-16,class:'tick','text-anchor':'middle'});
+    t.textContent=l; svg.appendChild(t);});
+  const yl=mk('text',{x:mL-8,y:mT-6,class:'tick','text-anchor':'end'});
+  yl.textContent='Sharpe'; svg.appendChild(yl);
+
+  // where real bad strategies live
+  svg.appendChild(mk('rect',{x:mL,y:Y(1.0),width:pw,height:Y(0.5)-Y(1.0),
+    fill:'var(--critical)','fill-opacity':.1}));
+  const bl=mk('text',{x:mL+10,y:Y(0.75)+4,class:'lab',fill:'var(--critical)'});
+  bl.textContent='where a genuinely bad strategy lives (|Sharpe| 0.5\u20131.0)';
+  svg.appendChild(bl);
+
+  let d='';
+  F.forEach((p,i)=>{ d+=(i?'L':'M')+X(p.days).toFixed(1)+' '+Y(p.floor).toFixed(1); });
+  svg.appendChild(mk('path',{d:d,fill:'none',stroke:'var(--series-2)','stroke-width':2.4}));
+  F.forEach(p=>{ if(p.floor>ymax) return;
+    const c=mk('circle',{cx:X(p.days),cy:Y(p.floor),r:4,fill:'var(--series-2)',
+      stroke:'var(--surface-1)','stroke-width':2});
+    hov(c,`<b>${p.days.toLocaleString()} days live</b>${p.years.toFixed(1)} years<br>`+
+      `can resolve a Sharpe of ${p.floor.toFixed(2)}`);
+    svg.appendChild(c);});
+
+  // the crossing
+  const cross=6850;
+  svg.appendChild(mk('line',{x1:X(cross),x2:X(cross),y1:mT,y2:mT+ph,
+    stroke:'var(--critical)','stroke-width':1.5,'stroke-dasharray':'4 4'}));
+  const t=mk('text',{x:X(cross),y:mT-6,class:'lab',fill:'var(--critical)','text-anchor':'middle'});
+  t.textContent='a -1.0 agent becomes fireable here'; svg.appendChild(t);
+})();
+</script>
+</div></body></html>

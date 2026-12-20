@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>signal-or-noise — the big picture</title>
+<style>
+.viz-root{
+  color-scheme:light;
+  --surface-1:#ffffff; --plane:#f9f9f9;
+  --text-primary:#191919; --text-secondary:#666666;
+  --grid:#e7e7e7;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894;
+  --good:#0aac23; --warning:#fbb315; --critical:#dc3c3d;
+}
+@media (prefers-color-scheme:dark){ :root:where(:not([data-theme="light"])) .viz-root{
+  color-scheme:dark;
+  --surface-1:#191919; --plane:#0b0b0b;
+  --text-primary:#efefef; --text-secondary:#9c9c9c;
+  --grid:#303030;
+  --series-1:#338ced; --series-2:#e76624; --series-3:#00a888;
+}}
+:root[data-theme="dark"] .viz-root{
+  color-scheme:dark;
+  --surface-1:#191919; --plane:#0b0b0b;
+  --text-primary:#efefef; --text-secondary:#9c9c9c;
+  --grid:#303030;
+  --series-1:#338ced; --series-2:#e76624; --series-3:#00a888;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--text-primary);
+  font:14px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.viz-root{max-width:1120px;margin:0 auto;padding:28px 20px 64px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.02em}
+h2{font-size:17px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--text-secondary);font-size:13px;margin:0 0 22px}
+.card{background:var(--surface-1);border:1px solid var(--grid);border-radius:10px;
+  padding:18px 20px;margin-bottom:16px}
+.cardhead{margin-bottom:14px}
+.cardhead p{color:var(--text-secondary);font-size:12.5px;margin:4px 0 0;max-width:72ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface-1);border:1px solid var(--grid);border-radius:10px;padding:14px 16px}
+.kpi .v{font-size:27px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.kpi .l{color:var(--text-secondary);font-size:11.5px;margin-top:5px;text-transform:uppercase;letter-spacing:.05em}
+.kpi .n{color:var(--text-secondary);font-size:12px;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th{text-align:right;color:var(--text-secondary);font-weight:500;padding:6px 8px;
+  border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:6px 8px;border-bottom:1px solid var(--grid);text-align:right}
+tbody tr:last-child td{border-bottom:none}
+.swatch{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--text-secondary);font-size:12px;margin:0 0 10px}
+.legend span{display:flex;align-items:center;gap:6px}
+.pill{font-size:11px;padding:2px 8px;border-radius:999px;font-weight:500;white-space:nowrap}
+.p-good{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
+.p-warn{background:color-mix(in srgb,var(--warning) 22%,transparent);color:var(--text-primary)}
+.p-crit{background:color-mix(in srgb,var(--critical) 14%,transparent);color:var(--critical)}
+.p-neut{background:color-mix(in srgb,var(--text-secondary) 14%,transparent);color:var(--text-secondary)}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.tick{fill:var(--text-secondary);font-size:11px}
+.lab{fill:var(--text-primary);font-size:11.5px}
+.axis{stroke:var(--grid);stroke-width:1}
+.tip{position:fixed;pointer-events:none;opacity:0;transition:opacity .08s;
+  background:var(--surface-1);border:1px solid var(--grid);border-radius:7px;
+  padding:8px 10px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.14);z-index:9;
+  font-variant-numeric:tabular-nums;max-width:270px}
+.tip b{display:block;margin-bottom:3px}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--text-secondary);font-size:12px}
+.note{color:var(--text-secondary);font-size:12px;margin:12px 0 0;max-width:78ch}
+.hero{background:var(--surface-1);border:1px solid var(--grid);border-left:3px solid var(--series-1);
+  border-radius:10px;padding:18px 20px;margin-bottom:16px}
+.hero p{margin:0;font-size:15px;line-height:1.6;max-width:86ch}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+</style></head>
+<body><div class="viz-root">
+
+<h1>signal-or-noise — the big picture</h1>
+<p class="sub">Quantitative research audit · 32 pre-registered tests · as of 18 December 2026</p>
+
+<div class="hero"><p><b>Nothing tested here has a demonstrated edge, and the audit that establishes
+that is the only thing of value the project has produced.</b> Thirty-two tests across our own signals,
+six published macro claims, three portfolio-construction methods and six zero-timing allocations:
+<b>none survives correction for the number of tests run.</b> The passive 60/40 benchmark beats every
+strategy built, and six arbitrary diversified mixes all land inside a 0.20 Sharpe band — so the
+allocation decision barely matters next to the decision to diversify at all.</p></div>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="card">
+  <div class="cardhead"><h2>Return per unit of risk, over cash</h2>
+  <p>Sharpe measured against the 4.3% T-bill rate — the number that decides whether a strategy is
+  worth running at all. A bar at zero means the strategy earned what cash earned, for all its risk.
+  Net of 7bp per unit turned.</p></div>
+  <div class="legend" id="leg-fam"></div>
+  <svg id="c-sharpe" viewBox="0 0 760 400" role="img" aria-label="Sharpe over cash by strategy"></svg>
+  <details><summary>Show the full table</summary>
+    <table id="t-strat"><thead><tr><th>Strategy</th><th>Ann.</th><th>Vol</th>
+    <th>Sharpe</th><th>vs cash</th><th>Max DD</th><th>Turnover</th><th>Verdict</th></tr></thead><tbody></tbody></table>
+  </details>
+  <p class="note"><b>The two risk-parity bars are the finding.</b> Equal-risk and inverse-vol cut
+  volatility to 6.7% and 7.3% and deliver 0.04 and 0.08 over cash — they convert the entire excess
+  return into a smoother line. This replicates, in a completely separate asset universe, what
+  minimum-variance sizing did inside the crypto book: it bought a real four-fold increase in
+  effective bets and paid for it with 100% of the return. Diversification is purchasable here.
+  Its price is the edge.</p>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2>Years of data needed to prove each one works</h2>
+  <p>Detecting a Sharpe of <i>S</i> at p&lt;0.05 takes roughly (1.96/S)² years. The red line is how
+  much history actually exists. Excess returns are measured against the <b>realized</b>
+  month-by-month cash rate (Fama–French), which averaged 1.675%/yr over this sample. The crypto
+  agent is left out: its history is 2.9 years, not 20.8, so it does not share this reference
+  line — it needs about 17 years, shown on the paper account below.</p>
+  <p class="note" style="margin-top:6px"><b>Corrected 2026-12-18.</b> An earlier version of this
+  panel subtracted a constant 4.3% cash rate — the T-bill as of today — from the whole 2006–2026
+  sample, and reported 26.7 to 3,092 years. Those figures were wrong by a factor of 4 to 166.
+  See <code>FINDINGS.md</code> §15.</p></div>
+  <svg id="c-confirm" viewBox="0 0 760 330" role="img" aria-label="Years needed to confirm versus years available"></svg>
+  <p class="note"><b>Every allocation on this chart clears the bar; not one timing strategy does.</b>
+  60/40 needs 6.9 years against 20.8 available and reaches t&nbsp;=&nbsp;3.40; even the weakest,
+  equal-risk parity, needs 18.6 and reaches t&nbsp;=&nbsp;2.07. That is the real finding, and it is
+  the opposite of what this panel said before: <b>the diversified holdings were significant all
+  along</b>. What stayed unconfirmable is everything that tried to <i>time</i> — 0 of 32 tests
+  survive correction, and 21 years of ETF data returned a Deflated Sharpe of 0.09. The strategies
+  failed where there was power to see them, which is a stronger negative than &ldquo;we could not
+  tell.&rdquo;</p>
+</div>
+
+<div class="two">
+<div class="card">
+  <div class="cardhead"><h2>Capacity: where the crypto agent breaks</h2>
+  <p>Net annual return by account size, under three market-impact assumptions (η in the square-root
+  impact law). Turnover is 2,408%/yr, which is what makes size bite.</p></div>
+  <div class="legend" id="leg-eta"></div>
+  <svg id="c-cap" viewBox="0 0 400 300" role="img" aria-label="Net return by assets under management"></svg>
+  <p class="note">Break-even near <b>$34m</b> at η=1. Below $1m size is irrelevant; past $10m it is
+  the dominant term.</p>
+</div>
+<div class="card">
+  <div class="cardhead"><h2>The paper account</h2>
+  <p>Equity, weekly. <b>1,065 of 1,066 ticks are replay over cached history</b> — the strategy was
+  developed on this period, so the curve is in-sample and is not evidence. The genuine
+  out-of-sample clock started 17 December 2026, one tick ago.</p></div>
+  <svg id="c-eq" viewBox="0 0 400 300" role="img" aria-label="Paper account equity over time"></svg>
+  <p class="note" id="eq-note"></p>
+</div>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2>The audit ledger</h2>
+  <p>Every hypothesis family tested, and how many survived Benjamini–Hochberg correction across the
+  whole family of tests.</p></div>
+  <table id="t-ledger"><thead><tr><th>Hypothesis family</th><th>Tests</th><th>Survive</th>
+  <th>What happened</th></tr></thead><tbody></tbody></table>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2>What is actually built</h2>
+  <p>A trading system is seven layers. Six of ours work. The missing one is the one that
+  makes money.</p></div>
+  <table id="t-layers"><thead><tr><th>Layer</th><th>Status</th><th>Detail</th></tr></thead><tbody></tbody></table>
+</div>
+
+<div class="tip" id="tip"></div>
+</div>
+
+<script>
+const D = {"live":{"equity":13014.85,"initial":10000.0,"start":"2024-01-01","last":"2026-12-17","ticks":1066,"replay_ticks":1065,"live_ticks":1,"fees":351.57,"funding":225.14,"curve":[{"d":"2024-01-07","e":9831.26},{"d":"2024-01-14","e":9658.46},{"d":"2024-01-21","e":9661.73},{"d":"2024-01-28","e":9681.83},{"d":"2024-02-04","e":9680.2},{"d":"2024-02-11","e":9601.02},{"d":"2024-02-18","e":9645.68},{"d":"2024-02-25","e":9691.27},{"d":"2024-03-03","e":10138.73},{"d":"2024-03-10","e":10273.17},{"d":"2024-03-17","e":10204.82},{"d":"2024-03-24","e":10252.26},{"d":"2024-03-31","e":10355.98},{"d":"2024-04-07","e":10254.89},{"d":"2024-04-14","e":10588.42},{"d":"2024-04-21","e":10522.87},{"d":"2024-04-28","e":10536.93},{"d":"2024-05-05","e":10508.12},{"d":"2024-05-12","e":10573.61},{"d":"2024-05-19","e":10413.84},{"d":"2024-05-26","e":10431.97},{"d":"2024-06-02","e":10396.14},{"d":"2024-06-09","e":10436.19},{"d":"2024-06-16","e":10414.16},{"d":"2024-06-23","e":10610.67},{"d":"2024-06-30","e":10576.64},{"d":"2024-07-07","e":10887.55},{"d":"2024-07-14","e":10651.33},{"d":"2024-07-21","e":10615.88},{"d":"2024-07-28","e":10516.11},{"d":"2024-08-04","e":10610.45},{"d":"2024-08-11","e":10524.49},{"d":"2024-08-18","e":10484.64},{"d":"2024-08-25","e":10293.46},{"d":"2024-09-01","e":10587.56},{"d":"2024-09-08","e":10452.35},{"d":"2024-09-15","e":10286.73},{"d":"2024-09-22","e":10216.56},{"d":"2024-09-29","e":10168.2},{"d":"2024-10-06","e":9991.82},{"d":"2024-10-13","e":9971.36},{"d":"2024-10-20","e":9949.05},{"d":"2024-10-27","e":9961.7},{"d":"2024-11-03","e":9926.35},{"d":"2024-11-10","e":10038.59},{"d":"2024-11-17","e":10394.84},{"d":"2024-11-24","e":10855.5},{"d":"2024-12-01","e":11137.29},{"d":"2024-12-08","e":11803.94},{"d":"2024-12-15","e":11643.68},{"d":"2024-12-22","e":11273.27},{"d":"2024-12-29","e":11256.77},{"d":"2025-01-05","e":10958.77},{"d":"2025-01-12","e":11108.74},{"d":"2025-01-19","e":10682.6},{"d":"2025-01-26","e":10644.45},{"d":"2025-02-02","e":10891.73},{"d":"2025-02-09","e":11033.0},{"d":"2025-02-16","e":10902.3},{"d":"2025-02-23","e":10858.08},{"d":"2025-03-02","e":10708.13},{"d":"2025-03-09","e":10967.68},{"d":"2025-03-16","e":10907.22},{"d":"2025-03-23","e":10747.95},{"d":"2025-03-30","e":10731.28},{"d":"2025-04-06","e":11017.28},{"d":"2025-04-13","e":10736.02},{"d":"2025-04-20","e":10653.16},{"d":"2025-04-27","e":10602.77},{"d":"2025-05-04","e":10560.26},{"d":"2025-05-11","e":10962.43},{"d":"2025-05-18","e":10909.3},{"d":"2025-05-25","e":10924.34},{"d":"2025-06-01","e":10791.76},{"d":"2025-06-08","e":10719.01},{"d":"2025-06-15","e":10792.28},{"d":"2025-06-22","e":10996.97},{"d":"2025-06-29","e":10783.24},{"d":"2025-07-06","e":10779.28},{"d":"2025-07-13","e":10805.07},{"d":"2025-07-20","e":11137.28},{"d":"2025-07-27","e":11188.95},{"d":"2025-08-03","e":10936.54},{"d":"2025-08-10","e":11231.02},{"d":"2025-08-17","e":11227.46},{"d":"2025-08-24","e":11201.68},{"d":"2025-08-31","e":11074.97},{"d":"2025-09-07","e":11053.95},{"d":"2025-09-14","e":10999.66},{"d":"2025-09-21","e":10908.75},{"d":"2025-09-28","e":10938.47},{"d":"2025-10-05","e":11008.3},{"d":"2025-10-12","e":11095.46},{"d":"2025-10-19","e":11197.82},{"d":"2025-10-26","e":11200.16},{"d":"2025-11-02","e":11271.74},{"d":"2025-11-09","e":11394.93},{"d":"2025-11-16","e":11579.27},{"d":"2025-11-23","e":11810.89},{"d":"2025-11-30","e":11765.89},{"d":"2025-12-07","e":11711.91},{"d":"2025-12-14","e":11807.92},{"d":"2025-12-21","e":11930.65},{"d":"2025-12-28","e":11843.3},{"d":"2026-01-04","e":11735.31},{"d":"2026-01-11","e":11753.19},{"d":"2026-01-18","e":11660.88},{"d":"2026-01-25","e":11467.24},{"d":"2026-02-01","e":11700.9},{"d":"2026-02-08","e":11901.3},{"d":"2026-02-15","e":11793.82},{"d":"2026-02-22","e":11820.19},{"d":"2026-03-01","e":11888.84},{"d":"2026-03-08","e":11890.11},{"d":"2026-03-15","e":11820.95},{"d":"2026-03-22","e":11793.86},{"d":"2026-03-29","e":11676.35},{"d":"2026-04-05","e":11599.98},{"d":"2026-04-12","e":11537.75},{"d":"2026-04-19","e":11341.47},{"d":"2026-04-26","e":11372.34},{"d":"2026-05-03","e":11400.02},{"d":"2026-05-10","e":11585.21},{"d":"2026-05-17","e":11483.48},{"d":"2026-05-24","e":11487.5},{"d":"2026-05-31","e":11497.74},{"d":"2026-06-07","e":11880.99},{"d":"2026-06-14","e":11775.18},{"d":"2026-06-21","e":11902.14},{"d":"2026-06-28","e":12098.8},{"d":"2026-07-05","e":11856.24},{"d":"2026-07-12","e":11839.52},{"d":"2026-07-19","e":11815.57},{"d":"2026-07-26","e":11827.76},{"d":"2026-08-02","e":11801.22},{"d":"2026-08-09","e":11819.43},{"d":"2026-08-16","e":11878.56},{"d":"2026-08-23","e":11880.2},{"d":"2026-08-30","e":11765.15},{"d":"2026-09-06","e":11936.67},{"d":"2026-09-13","e":11879.27},{"d":"2026-09-20","e":12141.53},{"d":"2026-09-27","e":12146.75},{"d":"2026-10-04","e":12143.97},{"d":"2026-10-11","e":12040.93},{"d":"2026-10-18","e":11925.85},{"d":"2026-10-25","e":11972.66},{"d":"2026-11-01","e":11874.82},{"d":"2026-11-08","e":12054.14},{"d":"2026-11-15","e":12386.13},{"d":"2026-11-22","e":12636.36},{"d":"2026-11-29","e":12660.51},{"d":"2026-12-06","e":12626.74},{"d":"2026-12-20","e":13014.85}],"ann":0.0965,"vol":0.111,"sharpe":0.8692,"sharpe_rf":0.4818,"dd":-0.1065},"strategies":[{"name":"SPY buy & hold","fam":"passive","ann":11.95,"vol":19.3,"sharpe":0.62,"srf":0.658,"dd":-55.2,"turn":5,"verdict":"benchmark"},{"name":"60/40 SPY/IEF","fam":"passive","ann":8.5,"vol":11.1,"sharpe":0.77,"srf":0.747,"dd":-31.4,"turn":5,"verdict":"benchmark"},{"name":"Dual momentum 60/40","fam":"allocation","ann":7.42,"vol":9.3,"sharpe":0.8,"srf":0.745,"dd":-19.9,"turn":74,"verdict":"not established"},{"name":"Equal-risk 5 classes","fam":"allocation","ann":4.54,"vol":6.7,"sharpe":0.68,"srf":0.454,"dd":-17.6,"turn":46,"verdict":"not established"},{"name":"Inverse-vol 5 classes","fam":"allocation","ann":4.88,"vol":7.3,"sharpe":0.67,"srf":0.458,"dd":-21.5,"turn":33,"verdict":"not established"},{"name":"Equal-weight 5 classes","fam":"allocation","ann":6.74,"vol":11.2,"sharpe":0.6,"srf":0.519,"dd":-36.5,"turn":5,"verdict":"not established"},{"name":"Levered risk parity 2.6x","fam":"allocation","ann":4.21,"vol":19.0,"sharpe":0.22,"srf":-0.0,"dd":-51.5,"turn":33,"verdict":"FAIL"},{"name":"Crypto perps agent","fam":"ours","ann":9.65,"vol":11.1,"sharpe":0.87,"srf":0.48,"dd":-10.7,"turn":2408,"verdict":"not established"},{"name":"Cross-asset 12m momentum","fam":"ours","ann":1.19,"vol":3.6,"sharpe":0.33,"srf":-0.92,"dd":null,"turn":null,"verdict":"FAIL"},{"name":"Cross-asset 30d momentum","fam":"ours","ann":-1.21,"vol":3.7,"sharpe":-0.33,"srf":null,"dd":null,"turn":null,"verdict":"FAIL"}],"capacity":[{"aum":10000,"e05":8.5,"e10":8.43,"e15":8.35,"part":0.006},{"aum":1000000,"e05":7.84,"e10":7.1,"e15":6.36,"part":0.608},{"aum":10000000,"e05":6.24,"e10":3.91,"e15":1.57,"part":6.083},{"aum":30000000,"e05":4.53,"e10":0.49,"e15":-3.55,"part":18.249},{"aum":100000000,"e05":1.19,"e10":-6.19,"e15":-13.57,"part":60.828}],"confirm":[{"name":"60/40 SPY/IEF","srf":0.747,"need":6.9,"have":20.8},{"name":"Dual momentum 60/40","srf":0.745,"need":6.9,"have":20.8},{"name":"SPY buy & hold","srf":0.658,"need":8.9,"have":20.8},{"name":"Equal-weight 5 classes","srf":0.519,"need":14.3,"have":20.8},{"name":"Crypto perps agent","srf":0.48,"need":16.5,"have":2.9},{"name":"Inverse-vol 5 classes","srf":0.458,"need":18.4,"have":20.8},{"name":"Equal-risk 5 classes","srf":0.454,"need":18.6,"have":20.8}],"ledger":[{"what":"30-day cross-asset momentum","tests":3,"survive":0,"note":"loses money both decades"},{"what":"12-month cross-asset momentum","tests":3,"survive":0,"note":"sign flipped positive, still under cash"},{"what":"Crypto perps agent","tests":2,"survive":0,"note":"DSR 0.174, SPA p 0.344"},{"what":"Published macro claims","tests":13,"survive":0,"note":"Gave energy closest, p_adj 0.151"},{"what":"Portfolio construction","tests":6,"survive":0,"note":"min-var bought 4x breadth for all the return"},{"what":"Zero-timing allocations","tests":5,"survive":0,"note":"all six inside a 0.20 Sharpe band"}],"layers":[{"n":1,"name":"Data","status":"built","note":"crypto perps + 23 ETFs + FRED/ALFRED vintages + Ken French + UN WPP"},{"n":2,"name":"Research / audit","status":"built","note":"pre-registration, DSR, PBO, Hansen SPA, BH-FDR -- the strong part"},{"n":3,"name":"Signal","status":"none found","note":"0 of 32 tests survive correction"},{"n":4,"name":"Portfolio construction","status":"tested, fails","note":"reweighting does not add return"},{"n":5,"name":"Execution","status":"built","note":"square-root impact, break-even ~$34m"},{"n":6,"name":"Risk","status":"built","note":"limits non-binding over 1,065 days, halt verified"},{"n":7,"name":"Ops","status":"built","note":"systemd timers, flock, journal"}]};
+const $ = s => document.querySelector(s);
+const tip = $('#tip');
+const fam = {passive:{c:'var(--series-1)',l:'Passive benchmark'},
+             allocation:{c:'var(--series-2)',l:'Allocation rule (no signal)'},
+             ours:{c:'var(--series-3)',l:'Built here (timing)'}};
+const fmt = (v,d=2,s='') => v==null?'—':(v>0&&s==='%'?'+':'')+v.toFixed(d)+s;
+function place(e){const w=tip.offsetWidth,h=tip.offsetHeight;
+  tip.style.left=Math.min(e.clientX+14,innerWidth-w-8)+'px';
+  tip.style.top=Math.max(e.clientY-h-12,8)+'px';}
+function hov(el, html){
+  el.addEventListener('pointerenter',()=>{tip.innerHTML=html;tip.style.opacity=1;});
+  el.addEventListener('pointermove',place);
+  el.addEventListener('pointerleave',()=>tip.style.opacity=0);
+}
+const NS='http://www.w3.org/2000/svg';
+const mk=(t,a={})=>{const e=document.createElementNS(NS,t);
+  for(const k in a) e.setAttribute(k,a[k]); return e;};
+
+const L=D.live;
+$('#kpis').innerHTML = [
+  ['32','Pre-registered tests','across 6 hypothesis families'],
+  ['0','Survive correction','closest: p adjusted 0.151'],
+  ['0.77','60/40 Sharpe','the hurdle nothing cleared'],
+  ['0.20','Sharpe spread','best to worst of 6 allocations'],
+  ['1','Day of live evidence','1,065 replay ticks before it'],
+  ['~$34m','Capacity ceiling','where impact eats the return'],
+].map(([v,l,n])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="n">${n}</div></div>`).join('');
+
+$('#leg-fam').innerHTML = Object.values(fam).map(f=>
+  `<span><i class="swatch" style="background:${f.c}"></i>${f.l}</span>`).join('');
+
+/* chart A */
+(function(){
+  const s=[...D.strategies].filter(x=>x.srf!=null).sort((a,b)=>b.srf-a.srf);
+  const svg=$('#c-sharpe'), W=760,H=400, mL=196,mR=58,mT=8,mB=28;
+  const pw=W-mL-mR, ph=H-mT-mB, bh=ph/s.length;
+  const lo=Math.min(0,...s.map(x=>x.srf)), hi=Math.max(...s.map(x=>x.srf));
+  const x=v=>mL+(v-lo)/(hi-lo)*pw, x0=x(0);
+  svg.appendChild(mk('line',{x1:x(hi),x2:x(hi),y1:mT,y2:mT+ph,class:'axis'}));
+  let tk=mk('text',{x:x(hi),y:H-8,class:'tick','text-anchor':'middle'});
+  tk.textContent=hi.toFixed(2); svg.appendChild(tk);
+  svg.appendChild(mk('line',{x1:x0,x2:x0,y1:mT,y2:mT+ph,stroke:'var(--text-secondary)','stroke-width':1.5}));
+  const z=mk('text',{x:x0,y:H-8,class:'tick','text-anchor':'middle'});
+  z.textContent='0 = cash'; svg.appendChild(z);
+  s.forEach((d,i)=>{
+    const y=mT+i*bh+3, h2=bh-8, neg=d.srf<0;
+    const w=Math.max(1.5,Math.abs(x(d.srf)-x0));
+    const g=mk('g');
+    g.appendChild(mk('rect',{x:neg?x0-w:x0,y:y,width:w,height:h2,rx:4,fill:fam[d.fam].c}));
+    let nm=mk('text',{x:mL-10,y:y+h2/2+4,class:'lab','text-anchor':'end'});
+    nm.textContent=d.name; g.appendChild(nm);
+    let vl=mk('text',{x:x0+7,y:y+h2/2+4,class:'lab','text-anchor':'start'});
+    if(!neg) vl.setAttribute('x',x0+w+7);
+    vl.textContent=d.srf.toFixed(2); g.appendChild(vl);
+    hov(g,`<b>${d.name}</b>${fmt(d.ann,2,'%')} a year at ${d.vol.toFixed(1)}% vol<br>
+      Sharpe ${d.sharpe.toFixed(2)} · over cash ${d.srf.toFixed(2)}
+      ${d.dd!=null?'<br>worst drawdown '+d.dd.toFixed(1)+'%':''}
+      ${d.turn!=null?'<br>turnover '+d.turn.toLocaleString()+'%/yr':''}`);
+    svg.appendChild(g);
+  });
+})();
+
+$('#t-strat tbody').innerHTML = [...D.strategies].sort((a,b)=>(b.srf??-9)-(a.srf??-9))
+ .map(d=>{
+  const cls = d.verdict==='FAIL'?'p-crit':d.verdict==='benchmark'?'p-neut':'p-warn';
+  return `<tr><td><i class="swatch" style="background:${fam[d.fam].c}"></i>${d.name}</td>
+  <td>${fmt(d.ann,2,'%')}</td><td>${d.vol.toFixed(1)}%</td><td>${d.sharpe.toFixed(2)}</td>
+  <td>${d.srf==null?'—':d.srf.toFixed(2)}</td><td>${d.dd==null?'—':d.dd.toFixed(1)+'%'}</td>
+  <td>${d.turn==null?'—':d.turn.toLocaleString()+'%'}</td>
+  <td><span class="pill ${cls}">${d.verdict}</span></td></tr>`}).join('');
+
+/* chart B */
+(function(){
+  const s=[...D.confirm].filter(x=>x.need && x.have>10).sort((a,b)=>a.need-b.need);
+  const svg=$('#c-confirm'), W=760,H=330, mL=196,mR=84,mT=26,mB=34;
+  const pw=W-mL-mR, ph=H-mT-mB, bh=ph/s.length;
+  // LINEAR. Every entry now fits inside the available history, so the range is
+  // 6.9-20.8 and a log axis would overstate every ratio on it. The log version
+  // existed only to hold a 3,092-year bar that was an artifact. See FINDINGS 15.
+  const hi=24;
+  const x=v=>mL+v/hi*pw, xv=x(20.8);
+  [0,5,10,15,20].forEach(v=>{
+    svg.appendChild(mk('line',{x1:x(v),x2:x(v),y1:mT,y2:mT+ph,class:'axis'}));
+    const t=mk('text',{x:x(v),y:H-12,class:'tick','text-anchor':'middle'});
+    t.textContent=v+' yr'; svg.appendChild(t);});
+  s.forEach((d,i)=>{
+    const y=mT+i*bh+3, h2=bh-8, enough=d.need<=d.have;
+    const g=mk('g');
+    g.appendChild(mk('rect',{x:mL,y:y,width:Math.max(2,x(d.need)-mL),height:h2,rx:4,
+      fill:enough?'var(--good)':'var(--series-2)'}));
+    let nm=mk('text',{x:mL-10,y:y+h2/2+4,class:'lab','text-anchor':'end'});
+    nm.textContent=d.name; g.appendChild(nm);
+    let vl=mk('text',{x:x(d.need)+7,y:y+h2/2+4,class:'lab'});
+    vl.textContent=d.need.toFixed(1)+' yr';
+    g.appendChild(vl);
+    hov(g,`<b>${d.name}</b>Sharpe over cash ${d.srf.toFixed(2)}<br>
+      needs <b>${d.need.toLocaleString()} years</b> to reach p&lt;0.05<br>
+      has ${d.have} years of history`);
+    svg.appendChild(g);
+  });
+  svg.appendChild(mk('line',{x1:xv,x2:xv,y1:mT-2,y2:mT+ph+2,
+    stroke:'var(--critical)','stroke-width':2}));
+  const t=mk('text',{x:xv+6,y:mT-9,class:'tick',fill:'var(--critical)'});
+  t.textContent='20.8 yr — all the ETF history there is'; svg.appendChild(t);
+})();
+
+/* chart C */
+(function(){
+  const svg=$('#c-cap'), W=400,H=300, mL=46,mR=16,mT=10,mB=42;
+  const pw=W-mL-mR, ph=H-mT-mB, c=D.capacity, lg=v=>Math.log10(v);
+  const xlo=lg(c[0].aum), xhi=lg(c[c.length-1].aum);
+  const x=v=>mL+(lg(v)-xlo)/(xhi-xlo)*pw;
+  const vals=c.flatMap(d=>[d.e05,d.e10,d.e15]);
+  const ylo=Math.min(...vals), yhi=Math.max(...vals);
+  const y=v=>mT+ph-(v-ylo)/(yhi-ylo)*ph;
+  [-10,0,10].forEach(v=>{
+    svg.appendChild(mk('line',{x1:mL,x2:mL+pw,y1:y(v),y2:y(v),class:'axis'}));
+    const t=mk('text',{x:mL-7,y:y(v)+4,class:'tick','text-anchor':'end'});
+    t.textContent=v+'%'; svg.appendChild(t);});
+  svg.appendChild(mk('line',{x1:mL,x2:mL+pw,y1:y(0),y2:y(0),
+    stroke:'var(--text-secondary)','stroke-width':1.5}));
+  [['$10k',10000],['$1m',1000000],['$10m',10000000],['$100m',100000000]].forEach(([l,v])=>{
+    const t=mk('text',{x:x(v),y:H-24,class:'tick','text-anchor':'middle'});
+    t.textContent=l; svg.appendChild(t);});
+  const series=[['e05','η = 0.5','var(--series-1)'],['e10','η = 1.0','var(--series-2)'],
+                ['e15','η = 1.5','var(--series-3)']];
+  series.forEach(([k,l,col])=>{
+    svg.appendChild(mk('polyline',{points:c.map(d=>`${x(d.aum)},${y(d[k])}`).join(' '),
+      fill:'none',stroke:col,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+    c.forEach(d=>{
+      const g=mk('g');
+      g.appendChild(mk('circle',{cx:x(d.aum),cy:y(d[k]),r:4.5,fill:col,
+        stroke:'var(--surface-1)','stroke-width':2}));
+      hov(g,`<b>${l} · ${d.aum>=1e6?'$'+(d.aum/1e6)+'m':'$'+(d.aum/1000)+'k'}</b>
+        net ${fmt(d[k],2,'%')} a year<br>peak participation ${d.part}% of volume`);
+      svg.appendChild(g);});
+  });
+  $('#leg-eta').innerHTML = series.map(([k,l,col])=>
+    `<span><i class="swatch" style="background:${col}"></i>${l}</span>`).join('');
+  const t=mk('text',{x:mL,y:H-6,class:'tick'}); t.textContent='assets under management';
+  svg.appendChild(t);
+})();
+
+/* chart D */
+(function(){
+  const svg=$('#c-eq'), W=400,H=300, mL=52,mR=14,mT=10,mB=42;
+  const pw=W-mL-mR, ph=H-mT-mB, cv=L.curve;
+  const t0=+new Date(cv[0].d), t1=+new Date(cv[cv.length-1].d);
+  const x=d=>mL+(+new Date(d)-t0)/(t1-t0)*pw;
+  const lo=Math.min(...cv.map(p=>p.e)), hi=Math.max(...cv.map(p=>p.e));
+  const y=v=>mT+ph-(v-lo)/(hi-lo)*ph;
+  [10000,11000,12000,13000].forEach(v=>{
+    if(v<lo||v>hi) return;
+    svg.appendChild(mk('line',{x1:mL,x2:mL+pw,y1:y(v),y2:y(v),class:'axis'}));
+    const t=mk('text',{x:mL-7,y:y(v)+4,class:'tick','text-anchor':'end'});
+    t.textContent=(v/1000)+'k'; svg.appendChild(t);});
+  svg.appendChild(mk('polyline',{points:cv.map(p=>`${x(p.d)},${y(p.e)}`).join(' '),
+    fill:'none',stroke:'var(--series-1)','stroke-width':2,
+    'stroke-linejoin':'round','stroke-linecap':'round'}));
+  ['2024-01-01','2025-01-01','2026-01-01'].forEach(d=>{
+    const t=mk('text',{x:x(d),y:H-24,class:'tick','text-anchor':'middle'});
+    t.textContent=d.slice(0,4); svg.appendChild(t);});
+  const xl=x(cv[cv.length-1].d);
+  svg.appendChild(mk('line',{x1:xl,x2:xl,y1:mT,y2:mT+ph,
+    stroke:'var(--critical)','stroke-width':2,'stroke-dasharray':'3 3'}));
+  const t=mk('text',{x:mL,y:H-6,class:'tick',fill:'var(--critical)'});
+  t.textContent='dashed: live evidence begins here'; svg.appendChild(t);
+  const hit=mk('rect',{x:mL,y:mT,width:pw,height:ph,fill:'transparent'});
+  const dot=mk('circle',{r:5,fill:'var(--series-1)',stroke:'var(--surface-1)',
+    'stroke-width':2,opacity:0});
+  svg.appendChild(hit); svg.appendChild(dot);
+  hit.addEventListener('pointermove',e=>{
+    const b=svg.getBoundingClientRect(), sx=(e.clientX-b.left)/b.width*W;
+    let best=cv[0], bd=1e9;
+    cv.forEach(p=>{const dd=Math.abs(x(p.d)-sx); if(dd<bd){bd=dd;best=p;}});
+    dot.setAttribute('cx',x(best.d)); dot.setAttribute('cy',y(best.e));
+    dot.setAttribute('opacity',1);
+    tip.innerHTML=`<b>${best.d}</b>equity ${best.e.toLocaleString(undefined,{minimumFractionDigits:2})}<br>
+      ${((best.e/L.initial-1)*100).toFixed(2)}% from start`;
+    tip.style.opacity=1; place(e);});
+  hit.addEventListener('pointerleave',()=>{tip.style.opacity=0;dot.setAttribute('opacity',0);});
+  $('#eq-note').innerHTML = `Replay Sharpe <b>${L.sharpe.toFixed(2)}</b> — in-sample, so it
+    describes the fitting period rather than a result. Fees ${L.fees.toLocaleString()} and funding
+    ${L.funding.toLocaleString()} paid. At its measured Sharpe over cash
+    (${L.sharpe_rf.toFixed(2)}) live confirmation would take about
+    <b>${Math.round(Math.pow(1.96/L.sharpe_rf,2))} years</b>.`;
+})();
+
+$('#t-ledger tbody').innerHTML = D.ledger.map(d=>
+  `<tr><td>${d.what}</td><td>${d.tests}</td>
+   <td><span class="pill ${d.survive?'p-good':'p-crit'}">${d.survive}</span></td>
+   <td style="text-align:left;color:var(--text-secondary)">${d.note}</td></tr>`).join('')
+ + `<tr><td><b>Total</b></td><td><b>${D.ledger.reduce((a,b)=>a+b.tests,0)}</b></td>
+    <td><span class="pill p-crit">0</span></td><td></td></tr>`;
+
+$('#t-layers tbody').innerHTML = D.layers.map(d=>{
+  const ok=d.status==='built';
+  return `<tr><td>${d.n}. ${d.name}</td>
+  <td><span class="pill ${ok?'p-good':d.status==='none found'?'p-crit':'p-warn'}">${ok?'✓ ':''}${d.status}</span></td>
+  <td style="text-align:left;color:var(--text-secondary)">${d.note}</td></tr>`}).join('');
+</script>
+</body></html>

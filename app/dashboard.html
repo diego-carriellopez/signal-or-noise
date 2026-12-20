@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>signal-or-noise console</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='13'>%F0%9F%93%8A</text></svg>">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14532d">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>
+// served at the root locally and under /signal-or-noise/ on the tailnet: all paths are relative
+if (!/\/$|\.\w+$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  :root{
+    --ground:#F6F7F9; --panel:#FFFFFF; --panel-sunk:#EFF1F5;
+    --ink:#171B21; --ink-soft:#4A535F; --ink-faint:#7C8694;
+    --rule:#DCE0E7; --rule-strong:#C2C8D2;
+    --accent:#2F4A6D; --accent-soft:#E3E9F1;
+    --fail:#A8391F; --fail-bg:#F7E6E1;
+    --hold:#1B6350; --hold-bg:#DFEFE9;
+    --null:#7A6A2E; --null-bg:#F2ECD9;
+    --shadow:0 1px 2px rgba(23,27,33,.05),0 8px 24px -16px rgba(23,27,33,.30);
+    /* Categorical series slots, fixed order, never cycled. Validated on the
+       #FFFFFF panel: worst adjacent CVD dE 11.8, normal-vision 23.8. Three slots
+       sit under 3:1 contrast, so the relief rule applies -- hence the direct
+       end-labels and the table view below each chart. */
+    --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --series-4:#f2a600;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ground:#101319; --panel:#171B22; --panel-sunk:#1D222B;
+      --ink:#E6EAF1; --ink-soft:#A8B2C0; --ink-faint:#6E7987;
+      --rule:#272D37; --rule-strong:#39414E;
+      --accent:#8FB0D8; --accent-soft:#1C2634;
+      --fail:#E39079; --fail-bg:#2C1B15;
+      --hold:#6FC4AA; --hold-bg:#12281F;
+      --null:#CBB670; --null-bg:#262112;
+      /* Same four hues re-stepped for the #171B22 panel, not an automatic flip.
+         All four clear 3:1 there; worst adjacent CVD dE 11.1. */
+      --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --series-4:#d28e05;
+      --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px -16px rgba(0,0,0,.8);
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#101319; --panel:#171B22; --panel-sunk:#1D222B;
+    --ink:#E6EAF1; --ink-soft:#A8B2C0; --ink-faint:#6E7987;
+    --rule:#272D37; --rule-strong:#39414E;
+    --accent:#8FB0D8; --accent-soft:#1C2634;
+    --fail:#E39079; --fail-bg:#2C1B15;
+    --hold:#6FC4AA; --hold-bg:#12281F;
+    --null:#CBB670; --null-bg:#262112;
+    --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px -16px rgba(0,0,0,.8);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ground);color:var(--ink);
+       font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;font-size:15.5px;line-height:1.6}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 26px 80px}
+  h1,h2,h3{font-family:Spectral,Georgia,serif;text-wrap:balance;margin:0}
+  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:500;
+           letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint)}
+
+  header.mast{border-bottom:1px solid var(--rule);padding:44px 0 26px;margin-bottom:30px;
+              display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between}
+  header.mast h1{font-size:clamp(30px,4.6vw,44px);font-weight:700;letter-spacing:-.02em;margin-top:12px}
+  header.mast .deck{color:var(--ink-soft);margin:8px 0 0;max-width:56ch;font-family:Spectral,Georgia,serif;font-size:17px}
+
+  section{margin-top:44px}
+  section>h2{font-size:clamp(21px,2.8vw,27px);font-weight:600;letter-spacing:-.012em}
+  .sec-head{margin-bottom:18px}
+  .sec-head .eyebrow{display:block;margin-bottom:8px}
+  .sec-head p{color:var(--ink-soft);margin:8px 0 0;max-width:72ch;font-size:14.5px}
+
+  .chip{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;
+        letter-spacing:.09em;text-transform:uppercase;padding:3px 8px;border-radius:3px;white-space:nowrap}
+  .chip.fail{color:var(--fail);background:var(--fail-bg)}
+  .chip.hold{color:var(--hold);background:var(--hold-bg)}
+  .chip.null{color:var(--null);background:var(--null-bg)}
+
+  .cards{display:grid;gap:13px;grid-template-columns:repeat(auto-fit,minmax(184px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:15px 16px;
+        box-shadow:var(--shadow);border-top:3px solid var(--rule-strong)}
+  .card.f{border-top-color:var(--fail)} .card.h{border-top-color:var(--hold)} .card.n{border-top-color:var(--null)}
+  .card .lbl{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.1em;
+             text-transform:uppercase;color:var(--ink-faint)}
+  .card .val{font-family:"IBM Plex Mono",monospace;font-size:24px;font-weight:500;margin-top:6px;
+             font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .card .sub{font-size:12.5px;color:var(--ink-soft);margin-top:5px;line-height:1.4}
+
+  .tscroll{overflow-x:auto;border:1px solid var(--rule);border-radius:5px;background:var(--panel)}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th,td{padding:8px 13px;text-align:left;border-bottom:1px solid var(--rule);white-space:nowrap}
+  thead th{font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:500;letter-spacing:.07em;
+           text-transform:uppercase;color:var(--ink-faint);background:var(--panel-sunk)}
+  tbody tr:last-child td{border-bottom:none}
+  td.n,th.n{text-align:right;font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+  .pos{color:var(--hold);font-weight:600} .neg{color:var(--fail);font-weight:600}
+
+  .controls{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;background:var(--panel);
+            border:1px solid var(--rule);border-radius:5px;padding:16px 18px;box-shadow:var(--shadow)}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.09em;
+               text-transform:uppercase;color:var(--ink-faint)}
+  input,select,button{font-family:"IBM Plex Mono",monospace;font-size:13.5px;padding:7px 10px;
+        border:1px solid var(--rule-strong);border-radius:4px;background:var(--panel);color:var(--ink)}
+  input:focus,select:focus,button:focus{outline:2px solid var(--accent);outline-offset:1px}
+  input[type=range]{padding:0;border:none;accent-color:var(--accent);width:170px}
+  button{cursor:pointer;background:var(--accent);color:var(--ground);border-color:var(--accent);font-weight:600}
+  button.ghost{background:var(--panel);color:var(--ink);border-color:var(--rule-strong)}
+  button:hover{filter:brightness(1.08)}
+
+  .warn{border-left:3px solid var(--null);background:var(--null-bg);padding:12px 16px;
+        border-radius:0 4px 4px 0;margin-top:14px;font-size:14px}
+  .warn.block{border-left-color:var(--fail);background:var(--fail-bg)}
+  .warn.info{border-left-color:var(--hold);background:var(--hold-bg)}
+  .warn ul{margin:0;padding-left:18px} .warn li{margin:3px 0}
+
+  .note{font-size:13.5px;color:var(--ink-soft);margin-top:11px;padding-left:13px;
+        border-left:2px solid var(--rule-strong)}
+  .loading{color:var(--ink-faint);font-family:"IBM Plex Mono",monospace;font-size:13px;padding:14px 0}
+  .grid2{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+  /* ---- autonomous paper trader ---- */
+  .agent-head{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;
+    justify-content:space-between;margin-bottom:6px}
+  .agent-hero .big{font-family:Spectral,Georgia,serif;font-size:40px;font-weight:600;
+    line-height:1.05;letter-spacing:-.01em}
+  .agent-hero .sub{font-size:13.5px;color:var(--ink-soft);margin-top:4px}
+  .agent-stats{display:grid;gap:1px;background:var(--rule);border:1px solid var(--rule);
+    border-radius:7px;overflow:hidden;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));
+    margin:16px 0 20px}
+  .agent-stats .cell{background:var(--panel);padding:10px 13px}
+  .agent-stats .k{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;
+    color:var(--ink-faint);font-weight:500}
+  .agent-stats .v{font-family:"IBM Plex Mono",monospace;font-size:15px;margin-top:3px;color:var(--ink)}
+  .pos,.neg{font-variant-numeric:tabular-nums}
+  .agent-status{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;
+    color:var(--ink-soft);font-family:"IBM Plex Mono",monospace;background:var(--panel-sunk);
+    border:1px solid var(--rule);border-radius:999px;padding:4px 12px}
+  .agent-status .dot{width:7px;height:7px;border-radius:50%;background:var(--hold);flex:none}
+  .agent-status.stale .dot{background:var(--null)}
+  .blotter{max-height:310px;overflow:auto;border:1px solid var(--rule);border-radius:7px}
+  .blotter table{margin:0}
+  .blotter thead th{position:sticky;top:0;background:var(--panel-sunk);z-index:1}
+  .tag{font-size:10.5px;padding:1px 6px;border-radius:3px;font-weight:600;
+    letter-spacing:.03em;text-transform:uppercase}
+  .tag.buy{background:var(--hold-bg);color:var(--hold)}
+  .tag.sell{background:var(--fail-bg);color:var(--fail)}
+  /* ---- simulation charts ---- */
+  .viz-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 18px}
+  .viz-toggle{display:inline-flex;align-items:center;gap:7px;cursor:pointer;
+    font-size:13px;color:var(--ink-soft);background:var(--panel-sunk);
+    border:1px solid var(--rule);border-radius:999px;padding:5px 12px 5px 9px;
+    user-select:none;line-height:1.4}
+  /* Visually hidden but still focusable -- a 0x0 appearance:none checkbox is
+     not reliably collapsed, and the UA box was overlapping the label text. */
+  .viz-toggle input{position:absolute;opacity:0;width:1px;height:1px;
+    margin:0;padding:0;border:0;pointer-events:none}
+  .viz-toggle .sw{width:11px;height:11px;border-radius:3px;flex:none;
+    box-sizing:border-box;background:currentColor}
+  .viz-toggle.s1 .sw{color:var(--series-1)} .viz-toggle.s2 .sw{color:var(--series-2)}
+  .viz-toggle.s3 .sw{color:var(--series-3)} .viz-toggle.s4 .sw{color:var(--series-4)}
+  .viz-toggle[aria-pressed="false"]{opacity:.5}
+  .viz-toggle[aria-pressed="false"] .sw{background:none;border:2px solid currentColor}
+  .viz-toggle:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+  figure.viz{margin:0 0 10px;position:relative}
+  figure.viz figcaption{font-size:12.5px;color:var(--ink-faint);
+    font-family:"IBM Plex Mono",monospace;margin-bottom:6px}
+  .viz-svg{display:block;width:100%;overflow:visible;touch-action:pan-y}
+  .viz-tip{position:absolute;pointer-events:none;opacity:0;transition:opacity .08s;
+    background:var(--panel);border:1px solid var(--rule-strong);border-radius:6px;
+    box-shadow:var(--shadow);padding:8px 10px;font-size:12.5px;z-index:5;min-width:160px}
+  .viz-tip.on{opacity:1}
+  .viz-tip .tip-date{font-family:"IBM Plex Mono",monospace;color:var(--ink-faint);
+    font-size:11.5px;margin-bottom:5px}
+  .viz-tip .tip-row{display:flex;align-items:center;gap:7px;margin:2px 0;color:var(--ink)}
+  .viz-tip .tip-row b{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-weight:500}
+  .viz-tip .tip-sw{width:9px;height:9px;border-radius:2px;flex:none}
+  table.viz-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+  table.viz-table th,table.viz-table td{text-align:right;padding:7px 9px;
+    border-bottom:1px solid var(--rule);font-family:"IBM Plex Mono",monospace}
+  table.viz-table th:first-child,table.viz-table td:first-child{text-align:left;
+    font-family:"IBM Plex Sans",sans-serif}
+  table.viz-table thead th{color:var(--ink-faint);font-weight:500;font-size:11.5px;
+    text-transform:uppercase;letter-spacing:.04em}
+  table.viz-table td.best{color:var(--hold);font-weight:600}
+  .viz-swatch{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px}
+  footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--rule);
+         font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink-faint)}
+  footer p{margin:0 0 7px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="mast">
+  <div>
+    <span class="eyebrow">Decision support &middot; reads only, never trades</span>
+    <h1>signal-or-noise console</h1>
+    <p class="deck">Sizing you can trust, a signal you shouldn't trust too much, and a
+       journal that tells you when the backtest stops working.</p>
+  </div>
+  <div class="controls" style="box-shadow:none;border:none;background:none;padding:0">
+    <div class="field"><label for="equity">Equity</label>
+      <input id="equity" type="number" value="10000" step="500" style="width:120px"></div>
+    <div class="field"><label for="leverage">Leverage</label>
+      <input id="leverage" type="number" value="1" min="1" max="20" step="1" style="width:80px"></div>
+    <button id="refresh">Refresh</button>
+  </div>
+</header>
+
+<!-- 0. AGENT ---------------------------------------------------------------- -->
+<section id="agent-sec" style="margin-top:0">
+  <div class="agent-head">
+    <div>
+      <h2 style="margin:0">Autonomous paper trader</h2>
+      <p class="deck" style="margin:6px 0 0">Holds positions, rebalances itself once a day, and
+         charges itself fees, slippage and funding. No broker, no key, no order &mdash; a fill here
+         is arithmetic on a file.</p>
+    </div>
+    <div id="agent-status"></div>
+  </div>
+  <div id="agent-hero"></div>
+  <div id="agent-stats"></div>
+
+  <figure class="viz">
+    <figcaption>Account equity &middot; every point a day it actually traded</figcaption>
+    <div id="agent-curve"></div>
+  </figure>
+
+  <div class="grid2" style="margin-top:22px">
+    <div>
+      <h3 style="font-size:14px;margin:0 0 9px">Open positions</h3>
+      <div id="agent-positions"></div>
+    </div>
+    <div>
+      <h3 style="font-size:14px;margin:0 0 9px">Recent fills</h3>
+      <div id="agent-blotter"></div>
+    </div>
+  </div>
+  <div style="margin-top:18px"><button id="agent-tick">Run a day now</button></div>
+  <div id="agent-note"></div>
+</section>
+
+<!-- 1. REGIME ------------------------------------------------------------- -->
+<section id="regime-sec" style="margin-top:0">
+  <div class="sec-head">
+    <span class="eyebrow">Panel 1 &middot; before anything else</span>
+    <h2>Is there anything to trade today?</h2>
+    <p>The variance ratio says which family of strategy can work at all. Below 1 returns reverse and
+       mean reversion has something to sell; above 1 they persist and trend following has something to
+       buy; at 1 there is only cost. Testing found BTC at 1H&ndash;4H sitting at 1 &mdash; which is why the
+       grid strategy could never have been rescued by tuning.</p>
+  </div>
+  <div id="regime" class="loading">loading&hellip;</div>
+</section>
+
+<!-- 2. BOOK --------------------------------------------------------------- -->
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Panel 2 &middot; the systematic book</span>
+    <h2>What the tested strategy holds</h2>
+    <p>30-day momentum, volatility targeted, across the point-in-time liquid universe.
+       Sizes below are already reduced by the conviction haircut.</p>
+  </div>
+  <div id="book-cards" class="cards"></div>
+  <div id="book-warn"></div>
+  <div id="book" class="loading" style="margin-top:16px">loading&hellip;</div>
+</section>
+
+<!-- 3. CONVICTION --------------------------------------------------------- -->
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Panel 3 &middot; the honest part</span>
+    <h2>Conviction</h2>
+    <p>The direction signal beat its benchmark but could not be shown to be more than luck
+       (Hansen SPA p = 0.44, Deflated Sharpe 0.74 across 42 variants tried). So the default size is
+       the fraction the evidence supports, not the fraction that feels good. Moving this slider up
+       is overriding the measurement, and the tool will say so.</p>
+  </div>
+  <div class="controls">
+    <div class="field">
+      <label for="conv">Conviction <span id="conv-val">&mdash;</span></label>
+      <input id="conv" type="range" min="0" max="100" value="27" step="1">
+    </div>
+    <div class="field"><label>&nbsp;</label>
+      <button class="ghost" id="conv-reset">Reset to evidence</button></div>
+    <div class="field" style="flex:1;min-width:220px"><label>&nbsp;</label>
+      <div id="conv-note" class="note" style="margin:0;border:none;padding:0"></div></div>
+  </div>
+</section>
+
+<div class="grid2" style="margin-top:44px">
+
+<!-- 4. SIZER -------------------------------------------------------------- -->
+<section style="margin-top:0">
+  <div class="sec-head">
+    <span class="eyebrow">Panel 4 &middot; your own idea</span>
+    <h2>Size a trade</h2>
+    <p>Applies only what survived: volatility-capped size, funding priced against your risk budget,
+       liquidation checked against your stop, and the regime checked against your thesis.</p>
+  </div>
+  <div class="controls" style="flex-direction:column;align-items:stretch">
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <div class="field"><label for="s-sym">Symbol</label>
+        <input id="s-sym" value="BTCUSDT" style="width:118px"></div>
+      <div class="field"><label for="s-dir">Direction</label>
+        <select id="s-dir"><option value="1">Long</option><option value="-1">Short</option></select></div>
+      <div class="field"><label for="s-thesis">Thesis</label>
+        <select id="s-thesis">
+          <option value="momentum">Momentum</option><option value="trend">Trend</option>
+          <option value="breakout">Breakout</option><option value="mean_reversion">Mean reversion</option>
+          <option value="grid">Grid</option><option value="elliott">Elliott / Fibonacci</option>
+        </select></div>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <div class="field"><label for="s-entry">Entry</label>
+        <input id="s-entry" type="number" value="80000" step="any" style="width:110px"></div>
+      <div class="field"><label for="s-stop">Stop</label>
+        <input id="s-stop" type="number" value="74000" step="any" style="width:110px"></div>
+      <div class="field"><label for="s-lev">Leverage</label>
+        <input id="s-lev" type="number" value="1" min="1" max="50" style="width:80px"></div>
+      <div class="field"><label for="s-hold">Hold (days)</label>
+        <input id="s-hold" type="number" value="30" min="1" style="width:90px"></div>
+    </div>
+    <button id="s-go">Size it</button>
+  </div>
+  <div id="sizer"></div>
+</section>
+
+<!-- 5. SIMULATION ---------------------------------------------------------- -->
+<section id="sim-sec">
+  <h2>What the simulation found</h2>
+  <p class="deck">The strategies were simulated over the panel with fees, slippage and funding
+     charged. This is that simulation &mdash; not a record of trades placed. The bar to clear is
+     vol-adjusted BTC, and nothing cleared it on the evidence the audit demanded.</p>
+
+  <div class="viz-filters" id="sim-filters"></div>
+
+  <figure class="viz">
+    <figcaption>Growth of 1 &middot; simulated, costs charged</figcaption>
+    <div id="sim-equity"></div>
+  </figure>
+
+  <figure class="viz">
+    <figcaption>Drawdown from peak</figcaption>
+    <div id="sim-dd"></div>
+  </figure>
+
+  <div id="sim-table-wrap"></div>
+  <div id="sim-note"></div>
+</section>
+
+<!-- 6. JOURNAL ------------------------------------------------------------ -->
+<section style="margin-top:0">
+  <div class="sec-head">
+    <span class="eyebrow">Panel 5 &middot; the safeguard</span>
+    <h2>Decay watch</h2>
+    <p>Mean in-sample Sharpe across the 42 variants was 0.540; out-of-sample it was 0.214 &mdash; a 60%
+       decay. Backtests degrade, and you cannot see it from inside one. Record each day's book before
+       the outcome is known, and this compares realised results against the backtest's own
+       expectation of 0.482.</p>
+  </div>
+  <div class="controls">
+    <button id="j-record">Record today's book</button>
+    <button class="ghost" id="j-snap">Write snapshot</button>
+  </div>
+  <div id="journal" class="loading" style="margin-top:14px">loading&hellip;</div>
+</section>
+
+</div>
+
+<footer>
+  <p><a href="library/" style="color:inherit">&rarr; The library</a> &mdash; the walkthrough, the
+     audits, the decks and every result this project has published.</p>
+  <p>No API keys. No order placement. No exchange credentials anywhere in this codebase.</p>
+  <p>Evidence: reports/strategies.csv (42 variants, 45 perpetuals, 2020-01 &rarr; 2026-07, OOS from
+     2023-07) &middot; reports/claims_4h.csv (198 configurations) &middot; reports/grid.csv (223 deployments)</p>
+  <p id="ev-line"></p>
+</footer>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const fmtPct = (v,d=1) => v==null||!isFinite(v) ? "&mdash;" : (v*100).toFixed(d)+"%";
+const fmtUsd = (v,s=false) => v==null||!isFinite(v) ? "&mdash;"
+  /* sign outside the symbol: "-$3,145", never "$-3,145" */
+  : (v<0?"\u2212":(s&&v>0?"+":"")) + "$" + Math.round(Math.abs(v)).toLocaleString();
+const fmtNum = (v,d=2) => v==null||!isFinite(v) ? "&mdash;" : v.toFixed(d);
+const sgn = v => v==null||!isFinite(v) ? "" : (v>0?"pos":v<0?"neg":"");
+
+let EVIDENCE = null;
+
+async function get(url){
+  const r = await fetch(url);
+  if(!r.ok) throw new Error((await r.json().catch(()=>({detail:r.statusText}))).detail || r.statusText);
+  return r.json();
+}
+
+/* ---- regime ---- */
+async function loadRegime(){
+  const el = $("#regime");
+  try{
+    const d = await get("api/regime");
+    const cls = d.verdict==="trending" ? "hold" : d.verdict==="mean-reverting" ? "null" : "fail";
+    const rows = (d.rows||[]).map(r=>`<tr><td class=n>${r.q}</td><td class=n>${fmtNum(r.vr,3)}</td>
+        <td class="n ${Math.abs(r.z)>1.96?'neg':''}">${fmtNum(r.z,2)}</td><td>${r.regime}</td></tr>`).join("");
+    el.className = "";
+    el.innerHTML = `
+      <div class="cards" style="margin-bottom:14px">
+        <div class="card ${cls==='fail'?'f':cls==='hold'?'h':'n'}">
+          <div class="lbl">${d.symbol} ${d.interval}</div>
+          <div class="val">${d.verdict}</div>
+          <div class="sub">Hurst ${fmtNum(d.hurst,3)} &middot; 0.5 = random walk</div>
+        </div>
+      </div>
+      <div class="tscroll"><table>
+        <thead><tr><th class=n>Horizon (bars)</th><th class=n>Variance ratio</th><th class=n>z</th><th>Reading</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+      ${d.verdict==="random walk" ? `<div class="warn">No exploitable autocorrelation at these
+        horizons. Any strategy run now is paying costs for a coin flip &mdash; size accordingly.</div>` : ""}`;
+  }catch(e){ el.className="warn block"; el.textContent = "Regime unavailable: "+e.message; }
+}
+
+/* ---- book ---- */
+async function loadBook(){
+  const el = $("#book"), cards = $("#book-cards"), warn = $("#book-warn");
+  el.className = "loading"; el.textContent = "loading…";
+  try{
+    const q = new URLSearchParams({
+      equity: $("#equity").value, leverage: $("#leverage").value,
+      conviction: (+$("#conv").value)/100
+    });
+    const d = await get("api/book?"+q);
+    EVIDENCE = d.evidence;
+    $("#ev-line").innerHTML = `Strategy: ${d.evidence.strategy} &middot; Sharpe ${fmtNum(d.evidence.sharpe_full,3)}
+      (OOS ${fmtNum(d.evidence.sharpe_oos,3)}) vs ${fmtNum(d.evidence.benchmark_sharpe,3)} for
+      ${d.evidence.benchmark} &middot; DSR ${fmtNum(d.evidence.dsr,2)} &middot; SPA p ${fmtNum(d.evidence.spa_p,2)}
+      &middot; verdict ${d.evidence.verdict}`;
+
+    const held = (d.positions||[]).filter(p => Math.abs(p.weight) > 1e-9);
+    cards.innerHTML = `
+      <div class="card"><div class="lbl">Positions</div><div class="val">${held.length}</div>
+        <div class="sub">of ${d.positions.length} in universe</div></div>
+      <div class="card"><div class="lbl">Gross</div><div class="val">${fmtPct(d.gross)}</div>
+        <div class="sub">net ${fmtPct(d.net)}</div></div>
+      <div class="card ${d.portfolio_vol>0.25?'n':'h'}"><div class="lbl">Portfolio vol</div>
+        <div class="val">${fmtPct(d.portfolio_vol,0)}</div><div class="sub">target 20% annualised</div></div>
+      <div class="card ${d.funding_cost_30d>0?'f':'h'}"><div class="lbl">Funding, 30d</div>
+        <div class="val">${fmtUsd(-d.funding_cost_30d,true)}</div>
+        <div class="sub">${d.funding_cost_30d>0?"you pay":"you receive"}</div></div>
+      <div class="card n"><div class="lbl">Conviction</div><div class="val">${fmtPct(d.conviction,0)}</div>
+        <div class="sub">evidence supports ${fmtPct(convictionFromEvidence(d.evidence),0)}</div></div>`;
+
+    warn.innerHTML = (d.warnings&&d.warnings.length)
+      ? `<div class="warn"><ul>${d.warnings.map(w=>`<li>${w}</li>`).join("")}</ul></div>` : "";
+
+    el.className = "";
+    el.innerHTML = held.length ? `<div class="tscroll"><table>
+      <thead><tr><th>Symbol</th><th class=n>Dir</th><th class=n>Momentum</th><th class=n>Vol</th>
+        <th class=n>Weight</th><th class=n>Notional</th><th class=n>Funding/day</th>
+        <th class=n>Funding 30d</th><th class=n>Liquidation</th></tr></thead>
+      <tbody>${held.map(p=>`<tr>
+        <td>${p.symbol}</td>
+        <td class="n ${sgn(p.direction)}">${p.direction>0?"LONG":"SHORT"}</td>
+        <td class="n ${sgn(p.momentum_z)}">${fmtNum(p.momentum_z,3)}</td>
+        <td class=n>${fmtPct(p.realised_vol,0)}</td>
+        <td class="n ${sgn(p.weight)}">${fmtPct(p.weight,2)}</td>
+        <td class=n>${fmtUsd(p.notional)}</td>
+        <td class="n ${sgn(-p.funding_daily)}">${fmtPct(p.funding_daily,4)}</td>
+        <td class="n ${sgn(-p.funding_cost_30d)}">${fmtUsd(-p.funding_cost_30d,true)}</td>
+        <td class=n>${p.liquidation?fmtUsd(p.liquidation):"&mdash;"}</td></tr>`).join("")}</tbody>
+      </table></div>`
+      : `<div class="warn">Momentum is flat across the universe. The strategy holds nothing today,
+         and holding nothing is a position.</div>`;
+  }catch(e){ el.className="warn block"; el.textContent = "Book unavailable: "+e.message; }
+}
+
+function convictionFromEvidence(ev){
+  if(!ev) return 0;
+  return Math.max(0, 2*ev.dsr-1) * Math.max(0, 1-ev.spa_p);
+}
+
+function updateConvNote(){
+  const v = (+$("#conv").value)/100;
+  $("#conv-val").textContent = (v*100).toFixed(0)+"%";
+  const ev = convictionFromEvidence(EVIDENCE);
+  $("#conv-note").innerHTML = !EVIDENCE ? ""
+    : v > ev + 1e-9
+      ? `<span class="chip fail">Overriding</span> The evidence supports ${(ev*100).toFixed(0)}%.
+         You are sizing ${(v/Math.max(ev,1e-9)).toFixed(1)}&times; that on an edge with SPA p = ${fmtNum(EVIDENCE.spa_p,2)}.`
+      : v < ev - 1e-9
+      ? `<span class="chip hold">Conservative</span> Below the ${(ev*100).toFixed(0)}% the evidence supports.`
+      : `<span class="chip hold">Matches evidence</span> Derived from DSR ${fmtNum(EVIDENCE.dsr,2)}
+         and SPA p ${fmtNum(EVIDENCE.spa_p,2)}.`;
+}
+
+/* ---- sizer ---- */
+async function sizeIt(){
+  const el = $("#sizer");
+  el.innerHTML = `<div class="loading">sizing…</div>`;
+  try{
+    const q = new URLSearchParams({
+      symbol: $("#s-sym").value.trim().toUpperCase(), direction: $("#s-dir").value,
+      entry: $("#s-entry").value, stop: $("#s-stop").value, equity: $("#equity").value,
+      leverage: $("#s-lev").value, hold_days: $("#s-hold").value, thesis: $("#s-thesis").value
+    });
+    const t = await get("api/size?"+q);
+    const flags = (t.flags||[]).map(f=>`<div class="warn ${f.level==='block'?'block':f.level==='info'?'info':''}">${f.message}</div>`).join("");
+    el.innerHTML = `
+      <div class="cards" style="margin-top:14px">
+        <div class="card"><div class="lbl">Notional</div><div class="val">${fmtUsd(t.notional)}</div>
+          <div class="sub">${t.quantity.toPrecision(4)} units &middot; capped by ${t.binding}</div></div>
+        <div class="card"><div class="lbl">Margin</div><div class="val">${fmtUsd(t.margin)}</div>
+          <div class="sub">at ${t.leverage}&times;</div></div>
+        <div class="card ${t.funding_cost>0?'f':'h'}"><div class="lbl">Funding, ${t.hold_days}d</div>
+          <div class="val">${fmtUsd(-t.funding_cost,true)}</div>
+          <div class="sub">${fmtPct(t.funding_pct_of_risk,0)} of risk budget</div></div>
+        <div class="card ${t.liquidation_inside_stop?'f':''}"><div class="lbl">Liquidation</div>
+          <div class="val">${t.liquidation?fmtUsd(t.liquidation):"n/a"}</div>
+          <div class="sub">${t.liquidation_inside_stop?"inside your stop":"beyond your stop"}</div></div>
+      </div>
+      <p class="note">Risk ${fmtUsd(t.risk_amount)} to a stop ${fmtPct(t.stop_distance_pct)} away &middot;
+         realised vol ${fmtPct(t.realised_vol,0)} &middot; regime ${t.regime_verdict} &middot;
+         stop-based size ${fmtUsd(t.size_by_risk)} vs volatility-based ${fmtUsd(t.size_by_vol_target)}</p>
+      ${flags}`;
+  }catch(e){ el.innerHTML = `<div class="warn block">${e.message}</div>`; }
+}
+
+/* ---- journal ---- */
+async function loadJournal(){
+  const el = $("#journal");
+  try{
+    const d = await get("api/journal");
+    const k = d.decay, cls = k.status==="below expectation" ? "f"
+      : k.status==="above expectation" ? "h" : k.status==="consistent" ? "h" : "n";
+    el.className = "";
+    el.innerHTML = `
+      <div class="cards">
+        <div class="card ${cls}"><div class="lbl">Status</div><div class="val">${k.status}</div>
+          <div class="sub">${k.days} days recorded</div></div>
+        <div class="card"><div class="lbl">Live Sharpe</div><div class="val">${fmtNum(k.live_sharpe,2)}</div>
+          <div class="sub">95% CI ${fmtNum(k.ci_low,2)} to ${fmtNum(k.ci_high,2)}</div></div>
+        <div class="card"><div class="lbl">Backtest OOS</div><div class="val">${fmtNum(k.expected_oos_sharpe,2)}</div>
+          <div class="sub">the bar to hold</div></div>
+      </div>
+      <div class="warn ${k.status==='below expectation'?'block':'info'}">${k.message||""}</div>`;
+  }catch(e){ el.className="warn block"; el.textContent = "Journal unavailable: "+e.message; }
+}
+
+/* ---- wiring ---- */
+$("#refresh").onclick = () => { loadBook(); loadRegime(); };
+$("#conv").oninput = updateConvNote;
+$("#conv").onchange = () => { updateConvNote(); loadBook(); };
+$("#conv-reset").onclick = () => {
+  $("#conv").value = Math.round(convictionFromEvidence(EVIDENCE)*100);
+  updateConvNote(); loadBook();
+};
+$("#s-go").onclick = sizeIt;
+$("#j-record").onclick = async () => {
+  const b = $("#j-record"); b.disabled = true; b.textContent = "Recording…";
+  try{
+    await fetch("api/journal/record?equity="+$("#equity").value+"&conviction="+(+$("#conv").value)/100,
+                {method:"POST"});
+    await loadJournal();
+  } finally { b.disabled = false; b.textContent = "Record today's book"; }
+};
+$("#j-snap").onclick = async () => {
+  const b = $("#j-snap"); b.disabled = true; b.textContent = "Writing…";
+  try{ const r = await get("api/snapshot?equity="+$("#equity").value); b.textContent = "Written"; console.log(r); }
+  catch(e){ b.textContent = "Failed"; }
+  finally { setTimeout(()=>{ b.disabled=false; b.textContent="Write snapshot"; }, 1800); }
+};
+
+/* ---- simulation charts -------------------------------------------------
+   Lines, because the job is change-over-time. Four categorical slots in fixed
+   order, never cycled: toggling a series hides it and never repaints the
+   others, so a colour always means the same entity. Three of the light-mode
+   slots sit under 3:1 on the panel, so the relief rule applies and identity is
+   never carried by colour alone -- every line is labelled at its end, there is
+   a legend, and the table view below restates every number.              */
+const SIM_SLOTS = ["var(--series-1)","var(--series-2)","var(--series-3)","var(--series-4)"];
+let SIM = null, SIM_ON = null;
+
+const svgNS = "http://www.w3.org/2000/svg";
+const el = (n, a={}) => { const e = document.createElementNS(svgNS, n);
+  for(const k in a) e.setAttribute(k, a[k]); return e; };
+const niceTicks = (lo, hi, n=5) => {
+  const raw=(hi-lo)/n, mag=Math.pow(10,Math.floor(Math.log10(raw||1)));
+  const step=[1,2,2.5,5,10].map(m=>m*mag).find(v=>v>=raw)||mag*10;
+  const out=[]; for(let v=Math.ceil(lo/step)*step; v<=hi+1e-9; v+=step) out.push(+v.toFixed(10));
+  return out;
+};
+
+function drawLines(host, opts){
+  const {ts, rows, fmt, zeroAt} = opts;
+  host.innerHTML = "";
+  const W = Math.max(host.clientWidth || 640, 280);
+  const narrow = W < 460;
+  const H = narrow ? 230 : 290;
+  const M = {t:10, r:narrow?12:104, b:26, l:narrow?40:50};
+  const iw = W - M.l - M.r, ih = H - M.t - M.b;
+
+  const vals = rows.flatMap(r => r.values.filter(v => v!=null && isFinite(v)));
+  if(!vals.length){ host.innerHTML = '<p class="loading">no data</p>'; return; }
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if(zeroAt!=null){ hi = Math.max(hi, zeroAt); lo = Math.min(lo, zeroAt); }
+  if(lo===hi){ lo-=.5; hi+=.5; }
+  const pad = (hi-lo)*0.06; lo-=pad; hi+=pad;
+  const x = i => M.l + (ts.length<2 ? iw/2 : i*iw/(ts.length-1));
+  const y = v => M.t + ih - (v-lo)/(hi-lo)*ih;
+
+  const svg = el("svg", {class:"viz-svg", viewBox:`0 0 ${W} ${H}`, width:W, height:H,
+                         role:"img", "aria-label":opts.aria||""});
+
+  /* recessive grid + axis */
+  for(const t of niceTicks(lo, hi, narrow?4:5)){
+    const yy = y(t);
+    svg.appendChild(el("line", {x1:M.l, x2:M.l+iw, y1:yy, y2:yy,
+      stroke:"var(--rule)", "stroke-width":1,
+      ...(zeroAt!=null && Math.abs(t-zeroAt)<1e-9 ? {stroke:"var(--rule-strong)"} : {})}));
+    const lab = el("text", {x:M.l-7, y:yy+3.5, "text-anchor":"end", fill:"var(--ink-faint)",
+      "font-size":narrow?10:11, "font-family":'"IBM Plex Mono",monospace'});
+    lab.textContent = fmt(t); svg.appendChild(lab);
+  }
+  /* year ticks */
+  let lastYr = null;
+  ts.forEach((d,i) => { const yr = d.slice(0,4);
+    if(yr!==lastYr){ lastYr = yr;
+      const first = i <= 2;
+      const t = el("text", {x:first?M.l:x(i), y:H-8,
+        "text-anchor":first?"start":"middle", fill:"var(--ink-faint)",
+        "font-size":narrow?10:11, "font-family":'"IBM Plex Mono",monospace'});
+      t.textContent = narrow ? "'"+yr.slice(2) : yr; svg.appendChild(t);
+    }});
+
+  /* 2px lines */
+  rows.forEach(r => {
+    let d = "", pen = false;
+    r.values.forEach((v,i) => { if(v==null||!isFinite(v)){ pen=false; return; }
+      d += (pen?"L":"M") + x(i).toFixed(1) + " " + y(v).toFixed(1) + " "; pen = true; });
+    svg.appendChild(el("path", {d, fill:"none", stroke:r.color, "stroke-width":2,
+      "stroke-linejoin":"round", "stroke-linecap":"round",
+      ...(r.benchmark ? {"stroke-dasharray":"5 4"} : {})}));
+  });
+
+  /* direct end-labels: identity without relying on colour */
+  if(!narrow){
+    const ends = rows.map(r => { let i = r.values.length-1;
+      while(i>0 && (r.values[i]==null||!isFinite(r.values[i]))) i--;
+      return {r, i, y:y(r.values[i])}; }).sort((a,b)=>a.y-b.y);
+    let prev = -1e9;
+    ends.forEach(e => { const yy = Math.max(e.y, prev+15); prev = yy;
+      const t = el("text", {x:M.l+iw+7, y:yy+3.5, fill:"var(--ink-soft)", "font-size":11.5});
+      t.textContent = e.r.short || e.r.label; svg.appendChild(t);
+      svg.appendChild(el("line",{x1:M.l+iw+2, x2:M.l+iw+5, y1:e.y, y2:yy,
+        stroke:e.r.color, "stroke-width":2}));
+    });
+  }
+
+  /* crosshair + shared tooltip */
+  const cross = el("line", {y1:M.t, y2:M.t+ih, stroke:"var(--rule-strong)",
+    "stroke-width":1, opacity:0});
+  svg.appendChild(cross);
+  const dots = rows.map(r => { const c = el("circle", {r:4.5, fill:r.color,
+    stroke:"var(--panel)", "stroke-width":2, opacity:0}); svg.appendChild(c); return c; });
+
+  const tip = document.createElement("div"); tip.className = "viz-tip";
+  host.appendChild(tip);
+  const hit = el("rect", {x:M.l, y:M.t, width:iw, height:ih, fill:"transparent"});
+  svg.appendChild(hit);
+
+  const move = ev => {
+    const bb = svg.getBoundingClientRect();
+    const px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - bb.left;
+    const i = Math.max(0, Math.min(ts.length-1,
+      Math.round((px - M.l*(bb.width/W)) / ((iw/Math.max(ts.length-1,1))*(bb.width/W)))));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i));
+    cross.setAttribute("opacity", 1);
+    let html = `<div class="tip-date">${ts[i]}</div>`;
+    rows.forEach((r,k) => { const v = r.values[i];
+      if(v==null||!isFinite(v)){ dots[k].setAttribute("opacity",0); return; }
+      dots[k].setAttribute("cx", x(i)); dots[k].setAttribute("cy", y(v));
+      dots[k].setAttribute("opacity", 1);
+      html += `<div class="tip-row"><span class="tip-sw" style="background:${r.color}"></span>`
+            + `${r.label}<b>${fmt(v)}</b></div>`; });
+    tip.innerHTML = html; tip.classList.add("on");
+    const tw = tip.offsetWidth, rel = x(i)*(bb.width/W);
+    tip.style.left = Math.min(Math.max(rel - tw/2, 0), bb.width - tw) + "px";
+    tip.style.top = "0px";
+  };
+  const leave = () => { cross.setAttribute("opacity",0);
+    dots.forEach(d=>d.setAttribute("opacity",0)); tip.classList.remove("on"); };
+  svg.addEventListener("pointermove", move);
+  svg.addEventListener("pointerleave", leave);
+  svg.addEventListener("touchmove", move, {passive:true});
+  svg.addEventListener("touchend", leave);
+
+  host.appendChild(svg);
+}
+
+function simRows(key){
+  return SIM.series.map((s,i) => ({
+    label: s.label,
+    short: s.label.replace("Momentum + vol target","Mom + vol tgt").replace("BTC buy & hold","BTC B&H"),
+    color: SIM_SLOTS[i], benchmark: s.benchmark, values: s[key],
+  })).filter((_,i) => SIM_ON[i]);
+}
+
+function renderSim(){
+  const rows = simRows("equity");
+  drawLines($("#sim-equity"), {ts:SIM.ts, rows,
+    fmt:v => v.toFixed(v<10?1:0) + "x",
+    aria:"Simulated growth of 1 unit, with costs charged"});
+  drawLines($("#sim-dd"), {ts:SIM.ts, rows:simRows("drawdown"), zeroAt:0,
+    fmt:v => Math.round(v*100) + "%",
+    aria:"Drawdown from running peak"});
+
+  /* table view: the relief for the light-mode contrast warning, and the
+     accessible restatement of both charts */
+  const best = {sharpe:-1e9, calmar:-1e9, max_dd:-1e9};
+  SIM.series.forEach(s => { for(const k in best)
+    if(s.stats[k]!=null && s.stats[k]>best[k]) best[k]=s.stats[k]; });
+  const cell = (s,k,f) => `<td class="${s.stats[k]===best[k]?"best":""}">${f(s.stats[k])}</td>`;
+  $("#sim-table-wrap").innerHTML = `
+    <table class="viz-table">
+      <thead><tr><th>Series</th><th>Ann. return</th><th>Sharpe</th>
+        <th>Max drawdown</th><th>Calmar</th></tr></thead>
+      <tbody>${SIM.series.map((s,i) => `<tr>
+        <td><span class="viz-swatch" style="background:${SIM_SLOTS[i]}"></span>${s.label}</td>
+        ${cell(s,"ann_return",v=>fmtPct(v,1))}${cell(s,"sharpe",v=>fmtNum(v,3))}
+        ${cell(s,"max_dd",v=>fmtPct(v,1))}${cell(s,"calmar",v=>fmtNum(v,3))}
+      </tr>`).join("")}</tbody>
+    </table>`;
+
+  $("#sim-note").innerHTML =
+    `<p class="note">Simulated over ${SIM.span.days.toLocaleString()} days,
+     ${SIM.span.start} to ${SIM.span.end}, from <code>${SIM.source}</code> &mdash; the audit's
+     own stored returns, scored with the same formulas as <code>reports/strategies.csv</code>.
+     Dashed lines are benchmarks. Momentum beats BTC on Calmar
+     (${fmtNum(SIM.series[1]?.stats.calmar,3)} vs ${fmtNum(SIM.series[2]?.stats.calmar,3)}),
+     but Hansen SPA over 42 variants puts p at 0.44 &mdash; which is why the console sizes the
+     direction signal at 27% and not at what this curve suggests. The simulation ends where the
+     audit ran; the live paper track below is kept separate on purpose.</p>`;
+}
+
+function simFilters(){
+  const host = $("#sim-filters"); host.innerHTML = "";
+  SIM.series.forEach((s,i) => {
+    const lab = document.createElement("label");
+    lab.className = "viz-toggle s" + (i+1);
+    lab.setAttribute("aria-pressed", SIM_ON[i]);
+    lab.innerHTML = `<input type="checkbox" ${SIM_ON[i]?"checked":""}>`
+                  + `<span class="sw"></span>${s.label}`;
+    lab.querySelector("input").onchange = e => {
+      if(!e.target.checked && SIM_ON.filter(Boolean).length === 1){ e.target.checked = true; return; }
+      SIM_ON[i] = e.target.checked; lab.setAttribute("aria-pressed", SIM_ON[i]); renderSim();
+    };
+    host.appendChild(lab);
+  });
+}
+
+async function loadSim(){
+  try{
+    SIM = await get("api/curves");
+    SIM_ON = SIM.series.map(() => true);
+    simFilters(); renderSim();
+  }catch(e){
+    $("#sim-equity").innerHTML = `<div class="warn block">Simulation unavailable: ${e.message}</div>`;
+  }
+}
+
+let simRz; addEventListener("resize", () => { clearTimeout(simRz);
+  simRz = setTimeout(() => { if(SIM) renderSim(); if(AGENT) renderAgent(); }, 180); });
+
+/* ---- autonomous paper trader -------------------------------------------
+   One account, so one line and no legend: colour here follows the single
+   entity, and the replay/live split is shown as a marked boundary rather than
+   a second colour, because it is the same account throughout.           */
+let AGENT = null;
+
+function renderAgent(){
+  const a = AGENT, up = a.pnl >= 0;
+  $("#agent-hero").innerHTML = `
+    <div class="agent-hero">
+      <div class="big ${up?"pos":"neg"}" style="color:${up?"var(--hold)":"var(--fail)"}">
+        ${fmtUsd(a.equity)}</div>
+      <div class="sub">${up?"up":"down"} ${fmtUsd(Math.abs(a.pnl))}
+        (${fmtPct(a.pnl_pct,2)}) from ${fmtUsd(a.initial)} opening balance</div>
+    </div>`;
+
+  const cell = (k,v) => `<div class="cell"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  $("#agent-stats").innerHTML = `<div class="agent-stats">
+    ${cell("Days traded", a.ticks.toLocaleString())}
+    ${cell("Open positions", a.positions.length)}
+    ${cell("Gross exposure", fmtUsd(a.gross))}
+    ${cell("Net exposure", fmtUsd(a.net))}
+    ${cell("Unrealised", fmtUsd(a.unrealised, true))}
+    ${cell("Fees paid", "&minus;"+fmtUsd(a.fees_paid))}
+    ${cell("Funding paid", "&minus;"+fmtUsd(a.funding_paid))}
+  </div>`;
+
+  /* equity curve */
+  const ts = a.history.map(h => h.date);
+  drawLines($("#agent-curve"), {ts,
+    rows:[{label:"Account equity", short:"Equity", color:"var(--series-1)",
+           values:a.history.map(h => h.equity)}],
+    fmt:v => "$" + Math.round(v).toLocaleString(),
+    aria:"Paper account equity over every day it traded"});
+
+  /* positions */
+  $("#agent-positions").innerHTML = a.positions.length ? `
+    <div class="blotter"><table class="viz-table">
+      <thead><tr><th>Symbol</th><th>Side</th><th>Weight</th><th>Unreal.</th></tr></thead>
+      <tbody>${a.positions.map(p => `<tr>
+        <td>${p.symbol.replace("USDT","")}</td>
+        <td><span class="tag ${p.side==="long"?"buy":"sell"}">${p.side}</span></td>
+        <td>${fmtPct(p.weight,2)}</td>
+        <td class="${p.unrealised>=0?"pos":"neg"}"
+            style="color:${p.unrealised>=0?"var(--hold)":"var(--fail)"}">
+          ${fmtUsd(p.unrealised,true)}</td></tr>`).join("")}</tbody>
+    </table></div>` : `<p class="loading">no open positions</p>`;
+
+  /* blotter */
+  $("#agent-blotter").innerHTML = a.fills.length ? `
+    <div class="blotter"><table class="viz-table">
+      <thead><tr><th>Date</th><th>Symbol</th><th>Side</th><th>Notional</th></tr></thead>
+      <tbody>${a.fills.map(f => `<tr>
+        <td>${f.ts}</td><td>${f.symbol.replace("USDT","")}</td>
+        <td><span class="tag ${f.side==="buy"?"buy":"sell"}">${f.side}</span></td>
+        <td>${fmtUsd(f.notional)}</td></tr>`).join("")}</tbody>
+    </table></div>` : `<p class="loading">no fills yet</p>`;
+
+  const stale = !a.last_tick || (Date.now() - Date.parse(a.last_tick+"T00:00:00Z")) > 3*864e5;
+  $("#agent-status").innerHTML =
+    `<span class="agent-status ${stale?"stale":""}"><span class="dot"></span>` +
+    (a.last_tick ? `last traded ${a.last_tick}` : "never run") + `</span>`;
+
+  $("#agent-note").innerHTML = `<p class="note">
+    ${a.replay_days.toLocaleString()} of these days were replayed from the archive to give the
+    account a track record; ${a.live_days.toLocaleString()} have been traded forward since.
+    Both ran through the same engine, but only the forward ones are evidence &mdash; a replay
+    knows the panel it is trading. Costs are charged at the rates
+    <code>portfolio.backtest</code> uses, so this curve and the backtest stay comparable.
+    It never places an order.</p>`;
+}
+
+async function loadAgent(){
+  try{ AGENT = await get("api/agent"); renderAgent(); }
+  catch(e){ $("#agent-hero").innerHTML = `<div class="warn block">Agent unavailable: ${e.message}</div>`; }
+}
+
+$("#agent-tick").onclick = async () => {
+  const b = $("#agent-tick"); b.disabled = true; b.textContent = "Trading…";
+  try{
+    const r = await fetch("api/agent/tick", {method:"POST"});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || r.statusText);
+    b.textContent = `${d.fills.length} fills`;
+    await loadAgent();
+  }catch(e){ b.textContent = e.message.slice(0,60); }
+  finally{ setTimeout(()=>{ b.disabled=false; b.textContent="Run a day now"; }, 2600); }
+};
+
+updateConvNote();
+loadAgent();
+loadRegime(); loadBook(); loadJournal(); loadSim();
+</script>
+</body>
+</html>

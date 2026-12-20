@@ -1,0 +1,41 @@
+[project]
+name = "signal-or-noise"
+version = "0.1.0"
+description = "A statistical audit of a paid crypto course, and a decision console built on whatever survived it."
+requires-python = ">=3.11"
+
+# Reconstructed from the imports: no requirements.txt or pyproject.toml survived
+# the SSD recovery. Floors are conservative (the code uses only long-stable APIs:
+# scipy.stats, pandas read_parquet/to_parquet, the FastAPI decorator surface).
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "scipy>=1.11",
+    "pyarrow>=14.0",      # pandas' parquet engine; data.py caches every month as parquet
+    "requests>=2.31",     # net.py, archive downloads
+    "fastapi>=0.110",     # app/server.py
+    "uvicorn>=0.27",      # app/server.py __main__
+    "truststore>=0.9",    # net.py: Pi's Python misses the OS CA store; curl is the fallback
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+# AQR publishes its data library as .xlsx and nothing else, so reading the
+# time-series momentum factors of FINDINGS 21 needs an Excel reader. Optional
+# because it is the only xlsx in the project: every other source is CSV,
+# CSV.gz or parquet, and `signal_or_noise.aqr` is the only module that imports it.
+aqr = ["openpyxl>=3.1"]
+
+# Only needed to unpickle a panel written by the pre-recovery environment, e.g.
+# data/_universe/panel_1d.2026-07-31.pkl. That pandas stored tz-aware indexes via
+# pytz; pandas 3.x uses zoneinfo, so loading one on a clean env raises
+# ModuleNotFoundError: pytz. A panel rebuilt by scripts/build_panel.py does not
+# need this -- install it only to read an archived panel.
+legacy-panels = ["pytz>=2024.1"]
+
+[tool.setuptools.packages.find]
+include = ["signal_or_noise*", "app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
